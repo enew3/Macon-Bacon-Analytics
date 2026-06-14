@@ -1,0 +1,17 @@
+# Credentials — never commit
+config.py
+
+# Game data
+csvs/
+.baseball_cache.parquet
+synced_files.json
+
+# Generated reports
+*.pdf
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/

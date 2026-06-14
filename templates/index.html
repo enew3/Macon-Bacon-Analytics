@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Macon Bacon — Analytics</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0d0d0d;
+      color: #f0f0f0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(190,30,45,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(190,30,45,0.05) 0%, transparent 60%);
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 1.4rem;
+      width: 100%;
+    }
+    .header img { width: 120px; filter: drop-shadow(0 4px 20px rgba(190,30,45,0.4)); margin-bottom: 0.5rem; }
+    .header h1 { font-family: 'Oswald', sans-serif; font-size: 1.5rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #fff; }
+    .header h1 span { color: #BE1E2D; }
+    .header p { font-size: 0.72rem; color: #555; text-transform: uppercase; letter-spacing: 0.12em; margin-top: 0.25rem; }
+
+    /* ── Tabs ── */
+    .tabs {
+      display: flex;
+      gap: 0.4rem;
+      margin-bottom: 1.2rem;
+      background: #111;
+      border: 1px solid #222;
+      border-radius: 10px;
+      padding: 0.3rem;
+      width: 100%;
+      max-width: 700px;
+    }
+    .tab {
+      flex: 1;
+      padding: 0.55rem;
+      background: transparent;
+      color: #666;
+      border: none;
+      border-radius: 7px;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .tab.active { background: #BE1E2D; color: #fff; }
+    .tab:hover:not(.active) { color: #ccc; }
+
+    /* ── Cards ── */
+    .card {
+      background: #161616;
+      border: 1px solid #242424;
+      border-radius: 16px;
+      padding: 2rem;
+      box-shadow: 0 16px 60px rgba(0,0,0,0.6);
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #BE1E2D, #e84355, #BE1E2D);
+    }
+    #reports-card { max-width: 480px; }
+    #leaderboard-card { max-width: 1100px; }
+    #availability-card { max-width: 1100px; }
+
+    /* ── Availability grid ── */
+    .avail-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #242424; margin-top: 1rem; }
+    .avail-wrap table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
+    .avail-wrap thead tr { background: #1a1a2e; }
+    .avail-wrap thead th {
+      padding: 0.55rem 0.7rem; text-align: center;
+      font-family: 'Oswald', sans-serif; font-size: 0.75rem;
+      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #aaa; border-bottom: 2px solid #242424; cursor: pointer; user-select: none;
+    }
+    .avail-wrap thead th:first-child { text-align: left; }
+    .avail-wrap thead th.col-highlight { color: #BE1E2D; background: rgba(190,30,45,0.12); }
+    .avail-wrap tbody tr { border-bottom: 1px solid #1e1e1e; }
+    .avail-wrap tbody tr:hover { background: #1e1e1e; }
+    .avail-wrap tbody td { padding: 0.45rem 0.7rem; text-align: center; color: #888; font-size: 0.78rem; }
+    .avail-wrap tbody td:first-child { text-align: left; font-weight: 600; color: #fff; font-size: 0.82rem; }
+    .avail-wrap tbody td.col-highlight { background: rgba(190,30,45,0.07); }
+    .avail-cell-used { color: #fff !important; font-weight: 600; }
+    .rest-green { color: #4caf7d !important; font-weight: 700; }
+    .rest-yellow { color: #f4a261 !important; font-weight: 700; }
+    .rest-red { color: #e84355 !important; font-weight: 700; }
+
+    /* ── Form fields ── */
+    .field + .field { margin-top: 1rem; }
+    label { display: block; font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: #666; margin-bottom: 0.4rem; }
+    select {
+      width: 100%; padding: 0.65rem 2.2rem 0.65rem 0.9rem;
+      background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 8px;
+      color: #f0f0f0; font-size: 0.92rem; font-family: 'Inter', sans-serif;
+      appearance: none; -webkit-appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M5 6L0 0h10z' fill='%23666'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 0.9rem center;
+      cursor: pointer; transition: border-color 0.15s;
+    }
+    select:focus { outline: none; border-color: #BE1E2D; }
+    select:disabled { opacity: 0.3; cursor: not-allowed; }
+    select option { background: #161616; }
+    .divider { border: none; border-top: 1px solid #222; margin: 1.5rem 0; }
+    .btn-primary {
+      width: 100%; padding: 0.82rem;
+      background: #BE1E2D; color: #fff; border: none; border-radius: 8px;
+      font-family: 'Oswald', sans-serif; font-size: 1rem; font-weight: 600;
+      letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+      transition: background 0.15s, box-shadow 0.15s;
+      box-shadow: 0 4px 16px rgba(190,30,45,0.3);
+    }
+    .btn-primary:hover:not(:disabled) { background: #d42233; }
+    .btn-primary:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+    .btn-secondary {
+      width: 100%; padding: 0.55rem; background: transparent;
+      color: #555; border: 1px solid #252525; border-radius: 8px;
+      font-family: 'Inter', sans-serif; font-size: 0.78rem; cursor: pointer;
+      margin-top: 0.6rem; transition: color 0.15s, border-color 0.15s;
+    }
+    .btn-secondary:hover { color: #999; border-color: #444; }
+
+    /* ── Loading bar ── */
+    .bar-wrap { height: 3px; background: #222; border-radius: 2px; overflow: hidden; margin-bottom: 1.5rem; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #BE1E2D, #e84355); border-radius: 2px; animation: slide 1.4s ease-in-out infinite; }
+    @keyframes slide { 0% { width:0%; margin-left:0%; } 50% { width:55%; margin-left:22%; } 100% { width:0%; margin-left:100%; } }
+    .bar-wrap.hidden { display: none; }
+    .splash { text-align: center; padding: 0.5rem 0 1rem; }
+    .splash p { font-size: 0.9rem; color: #aaa; }
+    .splash small { font-size: 0.75rem; color: #444; display: block; margin-top: 0.4rem; }
+    .status { margin-top: 0.9rem; font-size: 0.8rem; text-align: center; min-height: 1.1em; color: #555; }
+    .status.err { color: #e84355; } .status.ok { color: #4caf7d; } .status.info { color: #BE1E2D; }
+
+    /* ── Leaderboard controls ── */
+    .lb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 1.2rem;
+      align-items: flex-end;
+    }
+    .lb-controls .field { margin: 0; flex: 1; min-width: 160px; }
+    .toggle-group { display: flex; gap: 0.3rem; }
+    .toggle-btn {
+      padding: 0.5rem 1rem; background: #0d0d0d; color: #666;
+      border: 1px solid #2a2a2a; border-radius: 6px;
+      font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 600;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .toggle-btn.active { background: #BE1E2D; color: #fff; border-color: #BE1E2D; }
+
+    /* ── Stats table ── */
+    .tbl-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #242424; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
+    thead tr { background: #1a1a2e; }
+    thead th {
+      padding: 0.55rem 0.7rem; text-align: center;
+      font-family: 'Oswald', sans-serif; font-size: 0.75rem;
+      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #aaa; cursor: pointer; user-select: none;
+      border-bottom: 2px solid #242424; transition: color 0.15s;
+    }
+    thead th:first-child { text-align: left; }
+    thead th:hover { color: #fff; }
+    thead th.sorted { color: #BE1E2D; }
+    thead th .arrow { margin-left: 3px; font-size: 0.65rem; opacity: 0.7; }
+    tbody tr { border-bottom: 1px solid #1e1e1e; transition: background 0.1s; }
+    tbody tr:hover { background: #1e1e1e; }
+    tbody tr.bacon-row { background: rgba(190,30,45,0.07); }
+    tbody tr.bacon-row:hover { background: rgba(190,30,45,0.14); }
+    tbody td { padding: 0.5rem 0.7rem; text-align: center; color: #ccc; }
+    tbody td:first-child { text-align: left; font-weight: 600; color: #fff; }
+    tbody td:nth-child(2) { color: #888; font-size: 0.75rem; }
+    .lb-empty { text-align: center; padding: 2rem; color: #555; font-size: 0.88rem; }
+
+    /* ── Explore tab ── */
+    #explore-card { max-width: 1200px; }
+    .explore-controls { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 1.2rem; align-items: flex-end; }
+    .explore-controls .field { margin: 0; flex: 1; min-width: 160px; }
+    .explore-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #242424; }
+    .explore-wrap table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
+    .explore-wrap thead tr { background: #1a1a2e; }
+    .explore-wrap thead th {
+      padding: 0.55rem 0.7rem; text-align: center;
+      font-family: 'Oswald', sans-serif; font-size: 0.75rem;
+      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      color: #aaa; cursor: pointer; user-select: none;
+      border-bottom: 2px solid #242424; transition: color 0.15s;
+    }
+    .explore-wrap thead th:hover { color: #fff; }
+    .explore-wrap thead th.sorted { color: #BE1E2D; }
+    .explore-wrap tbody tr { border-bottom: 1px solid #1e1e1e; transition: background 0.1s; }
+    .explore-wrap tbody tr:hover { background: #1e1e1e; }
+    .explore-wrap tbody td { padding: 0.45rem 0.7rem; text-align: center; color: #ccc; font-size: 0.78rem; }
+    .explore-wrap .exp-empty { text-align: center; padding: 2rem; color: #555; font-size: 0.88rem; }
+
+    /* ── Footer ── */
+    .footer { text-align: center; margin-top: 1.4rem; font-size: 0.7rem; color: #333; text-transform: uppercase; letter-spacing: 0.08em; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <img src="/static/Macon_Bacon.png" alt="Macon Bacon">
+  <h1>Macon Bacon <span>Analytics</span></h1>
+  <p>Coastal Plain League &nbsp;·&nbsp; Trackman</p>
+</div>
+
+<!-- Tabs -->
+<div class="tabs" id="tabs" style="display:none">
+  <button class="tab active" onclick="switchTab('reports')">Reports</button>
+  <button class="tab" onclick="switchTab('leaderboard')">Leaderboard</button>
+  <button class="tab" onclick="switchTab('availability')">Availability</button>
+  <button class="tab" onclick="switchTab('explore')">Explore</button>
+</div>
+
+<!-- ── Reports card ── -->
+<div class="card" id="reports-card">
+  <div id="splash" class="splash">
+    <div class="bar-wrap" id="bar"><div class="bar-fill"></div></div>
+    <p id="splash-msg">Checking cache…</p>
+    <small id="splash-sub"></small>
+  </div>
+  <div id="form" style="display:none">
+    <div class="field">
+      <label>Team</label>
+      <select id="team" onchange="onTeam()"><option value="">— select team —</option></select>
+    </div>
+    <div class="field">
+      <label>Report Type</label>
+      <select id="rtype" onchange="onType()" disabled>
+        <option value="">— select type —</option>
+        <option value="pitcher">Individual Pitcher Report</option>
+        <option value="hitter">Individual Hitter Report</option>
+        <option value="team">Team Scouting Report</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Game</label>
+      <select id="game" onchange="onGame()" disabled><option value="">— select game —</option></select>
+    </div>
+    <div class="field" id="pfield" style="display:none">
+      <label>Player</label>
+      <select id="player" onchange="onPlayer()" disabled><option value="">— select player —</option></select>
+    </div>
+    <hr class="divider">
+    <button class="btn-primary" id="genbtn" onclick="generate()" disabled>Generate Report</button>
+    <button class="btn-secondary" onclick="refreshData()">Refresh Data from FTP</button>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+
+<!-- ── Leaderboard card ── -->
+<div class="card" id="leaderboard-card" style="display:none">
+  <div class="lb-controls">
+    <div class="field" style="flex:1.5">
+      <label>Team</label>
+      <select id="lb-team" onchange="loadLeaderboard()"><option value="">All Teams</option></select>
+    </div>
+    <div class="field" style="flex:2">
+      <label>Game</label>
+      <select id="lb-game" onchange="loadLeaderboard()"><option value="">Season Long</option></select>
+    </div>
+    <div>
+      <label>Type</label>
+      <div class="toggle-group">
+        <button class="toggle-btn active" id="tb-hitter" onclick="setLbType('hitter')">Hitters</button>
+        <button class="toggle-btn" id="tb-pitcher" onclick="setLbType('pitcher')">Pitchers</button>
+      </div>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <div class="lb-empty" id="lb-empty">Select a team to load stats.</div>
+    <table id="lb-table" style="display:none">
+      <thead id="lb-head"></thead>
+      <tbody id="lb-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── Availability card ── -->
+<div class="card" id="availability-card" style="display:none">
+  <div class="lb-controls">
+    <div class="field" style="flex:1.5">
+      <label>Opponent Team</label>
+      <select id="avail-team" onchange="loadAvailability()"><option value="">— select team —</option></select>
+    </div>
+    <div style="align-self:flex-end; font-size:0.72rem; color:#444; text-transform:uppercase; letter-spacing:0.08em; padding-bottom:0.5rem;">
+      Click a game column to highlight &nbsp;·&nbsp; Green = rested &nbsp;·&nbsp; Red = recently used
+    </div>
+  </div>
+  <div class="avail-wrap" id="avail-wrap">
+    <div class="lb-empty">Select a team to view pitcher availability.</div>
+  </div>
+</div>
+
+<!-- ── Explore card ── -->
+<div class="card" id="explore-card" style="display:none">
+  <div class="explore-controls">
+    <div class="field">
+      <label>Team</label>
+      <select id="exp-team" onchange="onExpTeam()"><option value="">— select team —</option></select>
+    </div>
+    <div class="field">
+      <label>Pitcher</label>
+      <select id="exp-player" onchange="onExpPlayer()" disabled><option value="">— select pitcher —</option></select>
+    </div>
+    <div class="field">
+      <label>Game</label>
+      <select id="exp-game" onchange="loadPitchLog()" disabled><option value="season">Season Long (all games)</option></select>
+    </div>
+    <div class="field">
+      <label>Pitch Type</label>
+      <select id="exp-pitch" onchange="renderPitchLog()" disabled><option value="">All Pitches</option></select>
+    </div>
+  </div>
+  <div class="explore-wrap" id="explore-wrap">
+    <div class="exp-empty">Select a team and pitcher to explore pitch data.</div>
+  </div>
+</div>
+
+<div class="footer">Macon Bacon Baseball &nbsp;·&nbsp; 2026</div>
+
+<script>
+  // ── State ─────────────────────────────────────────────────────────────────
+  let lbType   = 'hitter';
+  let lbData   = [];
+  let sortCol  = null;
+  let sortAsc  = false;
+  let teamsMap = {};   // code → name
+
+  const HITTER_COLS = [
+    { key:'name',      label:'Player',  fmt: v => v },
+    { key:'team',      label:'Team',    fmt: v => v },
+    { key:'pa',        label:'PA',      fmt: v => v ?? '-' },
+    { key:'ab',        label:'AB',      fmt: v => v ?? '-' },
+    { key:'h',         label:'H',       fmt: v => v ?? '-' },
+    { key:'hr',        label:'HR',      fmt: v => v ?? '-' },
+    { key:'bb',        label:'BB',      fmt: v => v ?? '-' },
+    { key:'avg',       label:'AVG',     fmt: v => v != null ? v.toFixed(3).replace(/^0/, '') : '-' },
+    { key:'obp',       label:'OBP',     fmt: v => v != null ? v.toFixed(3).replace(/^0/, '') : '-' },
+    { key:'slg',       label:'SLG',     fmt: v => v != null ? v.toFixed(3).replace(/^0/, '') : '-' },
+    { key:'ops',       label:'OPS',     fmt: v => v != null ? v.toFixed(3).replace(/^0/, '') : '-' },
+    { key:'k_pct',     label:'K%',      fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'bb_pct',    label:'BB%',     fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'avg_ev',    label:'Avg EV',  fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'max_ev',    label:'Max EV',  fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'hard_hit',  label:'HH%',     fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'avg_la',    label:'Avg LA',  fmt: v => v != null ? v.toFixed(1)+'°' : '-' },
+    { key:'gb_pct',    label:'GB%',     fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'fb_pct',    label:'FB%',     fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'chase_pct', label:'Chase%',  fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'whiff_pct', label:'Whiff%',  fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'pull_pct',  label:'Pull%',   fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+  ];
+
+  const PITCHER_COLS = [
+    { key:'name',       label:'Player',     fmt: v => v },
+    { key:'team',       label:'Team',       fmt: v => v },
+    { key:'pitch_type', label:'Pitch',      fmt: v => v ?? '-' },
+    { key:'pitches',    label:'#',          fmt: v => v ?? '-' },
+    { key:'usage',      label:'Usage%',     fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'avg_velo',   label:'Avg Velo',   fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'max_velo',   label:'Max Velo',   fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'avg_spin',   label:'Avg Spin',   fmt: v => v != null ? Math.round(v) : '-' },
+    { key:'avg_ivb',    label:'Avg IVB',    fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'avg_hb',     label:'Avg HB',     fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'zone_pct',   label:'Zone%',      fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'stuff_plus', label:'Stuff+',     fmt: v => v != null ? v.toFixed(1) : '-' },
+    { key:'era',        label:'ERA',        fmt: v => v != null ? v.toFixed(2) : '-' },
+    { key:'whip',       label:'WHIP',       fmt: v => v != null ? v.toFixed(2) : '-' },
+    { key:'k_pct',      label:'K%',         fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'bb_pct',     label:'BB%',        fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+  ];
+
+  // ── Startup ───────────────────────────────────────────────────────────────
+  function poll(isRefresh) {
+    fetch('/api/status').then(r => r.json()).then(d => {
+      document.getElementById('splash-msg').textContent = d.msg || 'Loading…';
+      if (d.msg && d.msg.includes('game')) document.getElementById('splash-sub').textContent = 'First-time setup — instant next time.';
+      if (d.loading) { setTimeout(() => poll(isRefresh), 1500); return; }
+      document.getElementById('bar').classList.add('hidden');
+      if (d.error) { document.getElementById('splash-msg').textContent = 'Error: ' + d.error; return; }
+      document.getElementById('splash').style.display = 'none';
+      document.getElementById('form').style.display = 'block';
+      document.getElementById('tabs').style.display = 'flex';
+      if (isRefresh) { document.getElementById('team').innerHTML = '<option value="">— select team —</option>'; reset('type'); }
+      initTeams();
+      initLbGames();
+    }).catch(() => setTimeout(() => poll(isRefresh), 2000));
+  }
+
+  function initTeams() {
+    fetch('/api/teams').then(r => r.json()).then(teams => {
+      const sel      = document.getElementById('team');
+      const lbSel    = document.getElementById('lb-team');
+      const availSel = document.getElementById('avail-team');
+      const expSel   = document.getElementById('exp-team');
+      teams.forEach(t => {
+        sel.add(new Option(t.name, t.code));
+        lbSel.add(new Option(t.name, t.code));
+        availSel.add(new Option(t.name, t.code));
+        expSel.add(new Option(t.name, t.code));
+        teamsMap[t.code] = t.name;
+      });
+      const mac = teams.find(t => t.code === 'MAC_BAC');
+      if (mac) { lbSel.value = 'MAC_BAC'; loadLeaderboard(); }
+    });
+  }
+
+  function initLbGames() {
+    fetch('/api/leaderboard/games').then(r => r.json()).then(games => {
+      const sel = document.getElementById('lb-game');
+      sel.innerHTML = '';
+      games.forEach(g => sel.add(new Option(g.label, g.id)));
+    });
+  }
+
+  // ── Tab switching ─────────────────────────────────────────────────────────
+  const TAB_NAMES = ['reports', 'leaderboard', 'availability', 'explore'];
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((el, i) => {
+      el.classList.toggle('active', TAB_NAMES[i] === tab);
+    });
+    document.getElementById('reports-card').style.display      = tab === 'reports'      ? '' : 'none';
+    document.getElementById('leaderboard-card').style.display  = tab === 'leaderboard'  ? '' : 'none';
+    document.getElementById('availability-card').style.display = tab === 'availability' ? '' : 'none';
+    document.getElementById('explore-card').style.display      = tab === 'explore'      ? '' : 'none';
+  }
+
+  // ── Reports logic ─────────────────────────────────────────────────────────
+  function onTeam() { reset('type'); if (document.getElementById('team').value) document.getElementById('rtype').disabled = false; }
+  function onType() {
+    reset('game');
+    const type = document.getElementById('rtype').value, team = document.getElementById('team').value;
+    if (!type) return;
+    if (type === 'team') {
+      document.getElementById('pfield').style.display = 'none';
+      loadGames(team, '', type);
+    } else {
+      document.getElementById('pfield').style.display = 'block';
+      loadGames(team, '', type);
+      loadPlayers(team, type, '');
+    }
+  }
+  function onGame() {
+    const type = document.getElementById('rtype').value;
+    const game = document.getElementById('game').value;
+    const team = document.getElementById('team').value;
+    if (type === 'team') { checkBtn(); return; }
+    const prevPlayer = document.getElementById('player').value;
+    loadPlayers(team, type, game, prevPlayer);
+    checkBtn();
+  }
+  function onPlayer() {
+    const type   = document.getElementById('rtype').value;
+    const player = document.getElementById('player').value;
+    const team   = document.getElementById('team').value;
+    if (type === 'team') { checkBtn(); return; }
+    const prevGame = document.getElementById('game').value;
+    loadGames(team, player, type, prevGame);
+    checkBtn();
+  }
+  function loadPlayers(team, type, game, preserve) {
+    const sel = document.getElementById('player'); sel.innerHTML = '<option value="">Loading…</option>'; sel.disabled = true;
+    let url = `/api/players?team=${enc(team)}&type=${type}`;
+    if (game) url += `&game=${enc(game)}`;
+    fetch(url).then(r => r.json()).then(list => {
+      sel.innerHTML = '<option value="">— select player —</option>';
+      list.forEach(p => sel.add(new Option(p, p)));
+      if (preserve && list.includes(preserve)) sel.value = preserve;
+      sel.disabled = false;
+      checkBtn();
+    });
+  }
+  function loadGames(team, player, type, preserve) {
+    const sel = document.getElementById('game'); sel.innerHTML = '<option value="">Loading…</option>'; sel.disabled = true;
+    let url = `/api/games?team=${enc(team)}&type=${type}`;
+    if (player) url += `&player=${enc(player)}`;
+    fetch(url).then(r => r.json()).then(list => {
+      sel.innerHTML = '<option value="">— select game —</option>';
+      list.forEach(g => sel.add(new Option(g.label, g.id)));
+      if (preserve && list.find(g => g.id === preserve)) sel.value = preserve;
+      sel.disabled = false;
+      checkBtn();
+    });
+  }
+  function generate() {
+    const team = document.getElementById('team').value, type = document.getElementById('rtype').value,
+          player = document.getElementById('player').value, game = document.getElementById('game').value;
+    setStatus('Generating report…', 'info');
+    document.getElementById('genbtn').disabled = true;
+    document.getElementById('bar').classList.remove('hidden');
+    fetch('/api/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({team,type,player,game}) })
+      .then(r => { if (!r.ok) return r.json().then(e => { throw new Error(e.error||'Failed'); }); return r.blob(); })
+      .then(blob => { window.open(URL.createObjectURL(blob), '_blank'); setStatus('Report opened in new tab.', 'ok'); })
+      .catch(e => setStatus('Error: '+e.message, 'err'))
+      .finally(() => { document.getElementById('genbtn').disabled = false; document.getElementById('bar').classList.add('hidden'); });
+  }
+  function refreshData() {
+    if (!confirm('Re-check FTP for new games?')) return;
+    document.getElementById('form').style.display = 'none';
+    document.getElementById('splash').style.display = 'block';
+    document.getElementById('bar').classList.remove('hidden');
+    document.getElementById('splash-msg').textContent = 'Connecting to FTP…';
+    document.getElementById('splash-sub').textContent = '';
+    fetch('/api/refresh', {method:'POST'}).then(() => setTimeout(() => poll(true), 1500));
+  }
+  function reset(level) {
+    const levels = ['type','game','player'];
+    const from = levels.indexOf(level);
+    if (from <= 0) {
+      document.getElementById('rtype').disabled = true; document.getElementById('rtype').value = '';
+      document.getElementById('pfield').style.display = 'none';
+    }
+    if (from <= 1) { const g = document.getElementById('game'); g.innerHTML = '<option value="">— select game —</option>'; g.disabled = true; }
+    const p = document.getElementById('player'); p.innerHTML = '<option value="">— select player —</option>'; p.disabled = true;
+    document.getElementById('genbtn').disabled = true; setStatus('');
+  }
+  function checkBtn() {
+    const type   = document.getElementById('rtype').value;
+    const game   = document.getElementById('game').value;
+    const player = document.getElementById('player').value;
+    document.getElementById('genbtn').disabled = !(type && game && (type === 'team' || player));
+  }
+  function setStatus(msg, cls='') { const el = document.getElementById('status'); el.textContent = msg; el.className = 'status '+cls; }
+
+  // ── Leaderboard logic ─────────────────────────────────────────────────────
+  function setLbType(type) {
+    lbType = type;
+    document.getElementById('tb-hitter').classList.toggle('active', type === 'hitter');
+    document.getElementById('tb-pitcher').classList.toggle('active', type === 'pitcher');
+    sortCol = null;
+    loadLeaderboard();
+  }
+
+  function loadLeaderboard() {
+    const team = document.getElementById('lb-team').value;
+    const game = document.getElementById('lb-game').value;
+    document.getElementById('lb-empty').textContent = 'Loading…';
+    document.getElementById('lb-empty').style.display = 'block';
+    document.getElementById('lb-table').style.display = 'none';
+
+    fetch(`/api/leaderboard?type=${lbType}&team=${enc(team)}&game=${enc(game)}`)
+      .then(r => r.json())
+      .then(data => {
+        lbData = data;
+        renderLeaderboard();
+      });
+  }
+
+  function renderLeaderboard() {
+    const cols = lbType === 'hitter' ? HITTER_COLS : PITCHER_COLS;
+    const team = document.getElementById('lb-team').value;
+
+    // Sort
+    let data = [...lbData];
+    if (sortCol) {
+      data.sort((a, b) => {
+        const av = a[sortCol], bv = b[sortCol];
+        if (av == null && bv == null) return 0;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        return sortAsc ? (av > bv ? 1 : -1) : (av < bv ? 1 : -1);
+      });
+    }
+
+    // Header
+    const head = document.getElementById('lb-head');
+    head.innerHTML = '<tr>' + cols.map(c => {
+      const isSorted = sortCol === c.key;
+      const arrow = isSorted ? (sortAsc ? ' ▲' : ' ▼') : '';
+      return `<th class="${isSorted?'sorted':''}" onclick="sortBy('${c.key}')">${c.label}<span class="arrow">${arrow}</span></th>`;
+    }).join('') + '</tr>';
+
+    // Body
+    const body = document.getElementById('lb-body');
+    if (!data.length) {
+      document.getElementById('lb-empty').textContent = 'No data found.';
+      document.getElementById('lb-empty').style.display = 'block';
+      document.getElementById('lb-table').style.display = 'none';
+      return;
+    }
+    body.innerHTML = data.map(row => {
+      const isBacon = row.team === 'Macon Bacon' || (team === 'MAC_BAC');
+      return '<tr class="'+(isBacon?'bacon-row':'')+'">' +
+        cols.map(c => `<td>${c.fmt(row[c.key])}</td>`).join('') +
+        '</tr>';
+    }).join('');
+
+    document.getElementById('lb-empty').style.display = 'none';
+    document.getElementById('lb-table').style.display = 'table';
+  }
+
+  function sortBy(key) {
+    if (sortCol === key) sortAsc = !sortAsc;
+    else { sortCol = key; sortAsc = false; }
+    renderLeaderboard();
+  }
+
+  // ── Availability logic ────────────────────────────────────────────────────
+  let availHighlight = null;
+  let availData      = null;
+
+  function loadAvailability() {
+    const team = document.getElementById('avail-team').value;
+    const wrap = document.getElementById('avail-wrap');
+    availHighlight = null;
+    availData = null;
+    if (!team) { wrap.innerHTML = '<div class="lb-empty">Select a team to view pitcher availability.</div>'; return; }
+    wrap.innerHTML = '<div class="lb-empty">Loading…</div>';
+    fetch(`/api/pitcher_availability?team=${enc(team)}`)
+      .then(r => r.json())
+      .then(data => { availData = data; renderAvailability(); });
+  }
+
+  function renderAvailability() {
+    const wrap = document.getElementById('avail-wrap');
+    const data = availData;
+    if (!data || !data.pitchers.length) {
+      wrap.innerHTML = '<div class="lb-empty">No data for this team.</div>';
+      return;
+    }
+    const games = data.games;
+    let html = '<table><thead><tr><th>Pitcher</th>';
+    games.forEach((g, i) => {
+      const hi = availHighlight === i ? ' col-highlight' : '';
+      html += `<th class="${hi}" onclick="toggleAvailCol(${i})">${g.label}</th>`;
+    });
+    html += '<th>Days Rest</th></tr></thead><tbody>';
+    data.pitchers.forEach(p => {
+      html += '<tr><td>' + p.name + '</td>';
+      games.forEach((g, i) => {
+        const o  = p.outings[g.id];
+        const hi = availHighlight === i ? ' col-highlight' : '';
+        if (o) {
+          html += `<td class="avail-cell-used${hi}">${o.pitches}p&nbsp;/&nbsp;${o.ip.toFixed(1)}&nbsp;IP</td>`;
+        } else {
+          html += `<td class="${hi}">—</td>`;
+        }
+      });
+      const dr = p.days_rest;
+      const restCls  = dr == null ? '' : dr >= 3 ? 'rest-green' : dr === 2 ? 'rest-yellow' : 'rest-red';
+      const drLabel  = dr == null ? '—' : dr === 0 ? 'Today' : dr === 1 ? '1 day' : `${dr} days`;
+      html += `<td class="${restCls}">${drLabel}</td></tr>`;
+    });
+    html += '</tbody></table>';
+    wrap.innerHTML = html;
+  }
+
+  function toggleAvailCol(idx) {
+    availHighlight = availHighlight === idx ? null : idx;
+    renderAvailability();
+  }
+
+  // ── Explore logic ─────────────────────────────────────────────────────────
+  let expData    = [];      // all pitches for current pitcher
+  let expSortCol = null;
+  let expSortAsc = false;
+
+  const EXP_COLS = [
+    { key:'Date',        label:'Date' },
+    { key:'Pitch Type',  label:'Pitch Type' },
+    { key:'Velo',        label:'Velo' },
+    { key:'Spin',        label:'Spin' },
+    { key:'IVB',         label:'IVB' },
+    { key:'HB',          label:'HB' },
+    { key:'Rel Ht',      label:'Rel Ht' },
+    { key:'Rel Side',    label:'Rel Side' },
+    { key:'Ext',         label:'Ext' },
+    { key:'VAA',         label:'VAA' },
+    { key:'Plate Ht',    label:'Plate Ht' },
+    { key:'Plate Side',  label:'Plate Side' },
+    { key:'Result',      label:'Result' },
+    { key:'Play',        label:'Play' },
+    { key:'Inn',         label:'Inn' },
+    { key:'T/B',         label:'T/B' },
+    { key:'Batter',      label:'Batter' },
+  ];
+
+  function onExpTeam() {
+    const team = document.getElementById('exp-team').value;
+    const pSel = document.getElementById('exp-player');
+    pSel.innerHTML = '<option value="">— select pitcher —</option>';
+    pSel.disabled = true;
+    document.getElementById('exp-game').innerHTML = '<option value="season">Season Long (all games)</option>';
+    document.getElementById('exp-game').disabled = true;
+    document.getElementById('exp-pitch').innerHTML = '<option value="">All Pitches</option>';
+    document.getElementById('exp-pitch').disabled = true;
+    expData = [];
+    document.getElementById('explore-wrap').innerHTML = '<div class="exp-empty">Select a team and pitcher to explore pitch data.</div>';
+    if (!team) return;
+    fetch(`/api/players?type=pitcher&team=${enc(team)}`)
+      .then(r => r.json())
+      .then(players => {
+        players.forEach(p => pSel.add(new Option(p, p)));
+        pSel.disabled = false;
+      });
+  }
+
+  function onExpPlayer() {
+    const team   = document.getElementById('exp-team').value;
+    const player = document.getElementById('exp-player').value;
+    const gSel   = document.getElementById('exp-game');
+    gSel.innerHTML = '<option value="season">Season Long (all games)</option>';
+    gSel.disabled = true;
+    document.getElementById('exp-pitch').innerHTML = '<option value="">All Pitches</option>';
+    document.getElementById('exp-pitch').disabled = true;
+    expData = [];
+    document.getElementById('explore-wrap').innerHTML = '<div class="exp-empty">Loading…</div>';
+    if (!player) return;
+    fetch(`/api/games?type=pitcher&team=${enc(team)}&player=${enc(player)}`)
+      .then(r => r.json())
+      .then(games => {
+        // games comes back with season-long at the end; rebuild with it first
+        const season = games.find(g => g.id === 'season');
+        const rest   = games.filter(g => g.id !== 'season');
+        gSel.innerHTML = '';
+        if (season) gSel.add(new Option(season.label, season.id));
+        rest.forEach(g => gSel.add(new Option(g.label, g.id)));
+        gSel.disabled = false;
+        loadPitchLog();
+      });
+  }
+
+  function loadPitchLog() {
+    const team   = document.getElementById('exp-team').value;
+    const player = document.getElementById('exp-player').value;
+    const game   = document.getElementById('exp-game').value;
+    const pitchSel = document.getElementById('exp-pitch');
+    pitchSel.innerHTML = '<option value="">All Pitches</option>';
+    pitchSel.disabled = true;
+    expData = [];
+    if (!player) return;
+    document.getElementById('explore-wrap').innerHTML = '<div class="exp-empty">Loading…</div>';
+    fetch(`/api/pitch_log?team=${enc(team)}&player=${enc(player)}&game=${enc(game)}`)
+      .then(r => r.json())
+      .then(data => {
+        expData = data;
+        const types = [...new Set(data.map(d => d['Pitch Type']).filter(Boolean))].sort();
+        types.forEach(t => pitchSel.add(new Option(t, t)));
+        pitchSel.disabled = false;
+        expSortCol = null;
+        renderPitchLog();
+      });
+  }
+
+  function renderPitchLog() {
+    const wrap    = document.getElementById('explore-wrap');
+    const filter  = document.getElementById('exp-pitch').value;
+    let rows = filter ? expData.filter(d => d['Pitch Type'] === filter) : expData;
+
+    if (!rows.length) {
+      wrap.innerHTML = '<div class="exp-empty">No pitches found.</div>';
+      return;
+    }
+
+    // Sort
+    if (expSortCol) {
+      rows = [...rows].sort((a, b) => {
+        const av = a[expSortCol], bv = b[expSortCol];
+        if (av == null && bv == null) return 0;
+        if (av == null) return 1;
+        if (bv == null) return -1;
+        if (typeof av === 'string') return expSortAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+        return expSortAsc ? av - bv : bv - av;
+      });
+    }
+
+    const head = '<thead><tr>' + EXP_COLS.map(c => {
+      const sorted = expSortCol === c.key;
+      const arrow  = sorted ? (expSortAsc ? ' ▲' : ' ▼') : '';
+      return `<th class="${sorted?'sorted':''}" onclick="expSortBy('${c.key}')">${c.label}<span class="arrow">${arrow}</span></th>`;
+    }).join('') + '</tr></thead>';
+
+    const body = '<tbody>' + rows.map(r =>
+      '<tr>' + EXP_COLS.map(c => {
+        const v = r[c.key];
+        return `<td>${v != null ? v : '—'}</td>`;
+      }).join('') + '</tr>'
+    ).join('') + '</tbody>';
+
+    wrap.innerHTML = `<table>${head}${body}</table>`;
+  }
+
+  function expSortBy(key) {
+    if (expSortCol === key) expSortAsc = !expSortAsc;
+    else { expSortCol = key; expSortAsc = false; }
+    renderPitchLog();
+  }
+
+  function enc(s) { return encodeURIComponent(s); }
+  poll(false);
+</script>
+</body>
+</html>
