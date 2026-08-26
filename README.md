@@ -20,7 +20,8 @@ gitignored and stays local. You don't need real credentials to try the demo.
 ## Try it with the sample data
 
 ```
-cp examples/sample_game.csv csvs/sample_game.csv
+mkdir -p csvs
+cp examples/20260615-DemoField-1.csv csvs/
 cp examples/roster.csv roster.csv
 cp examples/numbers.csv numbers.csv
 ```
@@ -34,7 +35,10 @@ Then either:
 
 ## Using your own data
 
-Drop your own TrackMan CSVs into `csvs/`, and optionally add `roster.csv`
+Drop your own TrackMan CSVs into `csvs/` (filenames must start with the
+game date as `YYYYMMDD-...`, e.g. `20260530-Macon-3.csv` — the app reads
+the game date from the filename, and the report/reclassify calendars won't
+show a game whose filename doesn't start with a date). Optionally add `roster.csv`
 (player heights, used for arm-angle calculations) and `numbers.csv` (jersey
 numbers) in the same format as the files in `examples/`. To pull from your
 own TrackMan FTP feed automatically, fill in `FTP_USER`/`FTP_PASSWORD` in
