@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pitch Lab — 3D TrackMan Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0D1B2A;
+    --navy-2: #13263a;
+    --panel: #16293d;
+    --line: #24405c;
+    --text: #E8F4F8;
+    --muted: #8aa6bd;
+    --red: #C8102E;
+    --blue: #4FC3F7;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--navy);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+  }
+  #app { display: flex; height: 100vh; width: 100vw; }
+
+  /* ---- Control panel ---- */
+  #panel {
+    width: 340px;
+    flex-shrink: 0;
+    background: var(--navy-2);
+    border-right: 1px solid var(--line);
+    overflow-y: auto;
+    padding: 18px 18px 40px;
+  }
+  #panel h1 {
+    font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  #panel h1 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); }
+  #panel .sub { color: var(--muted); font-size: 12px; margin: 4px 0 18px; }
+
+  .preset-row { margin-bottom: 16px; }
+  .preset-row label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); display:block; margin-bottom: 7px; }
+  select {
+    width: 100%; background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+  }
+
+  .group { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+  .group-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px; color: var(--blue); margin-bottom: 12px; }
+
+  .ctrl { margin-bottom: 14px; }
+  .ctrl .top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .ctrl .name { font-size: 12px; color: var(--text); }
+  .ctrl .val { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--blue); font-weight: 500; }
+  .ctrl .unit { color: var(--muted); font-size: 11px; margin-left: 2px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+    background: var(--line); border-radius: 4px; outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 16px; height: 16px;
+    border-radius: 50%; background: var(--blue); cursor: pointer; border: 2px solid var(--navy);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 50%; background: var(--blue);
+    cursor: pointer; border: 2px solid var(--navy);
+  }
+
+  .seg { display: flex; gap: 6px; }
+  .seg button {
+    flex: 1; background: var(--panel); color: var(--muted); border: 1px solid var(--line);
+    border-radius: 7px; padding: 7px 0; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  .seg button.active { background: var(--red); color: #fff; border-color: var(--red); }
+
+  /* ---- Scene ---- */
+  #scene-wrap { flex: 1; position: relative; }
+  #scene { width: 100%; height: 100%; display: block; }
+
+  #views {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 6px; background: rgba(13,27,42,0.78); backdrop-filter: blur(8px);
+    padding: 6px; border-radius: 10px; border: 1px solid var(--line);
+  }
+  #views button {
+    background: transparent; color: var(--muted); border: none; border-radius: 7px;
+    padding: 7px 13px; font-size: 12px; cursor: pointer; font-family: inherit;
+  }
+  #views button.active { background: var(--blue); color: var(--navy); font-weight: 600; }
+
+  #readout {
+    position: absolute; bottom: 14px; left: 14px;
+    background: rgba(13,27,42,0.82); backdrop-filter: blur(8px);
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+    display: flex; gap: 22px;
+  }
+  #readout .stat .k { font-size: 10px; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); }
+  #readout .stat .v { font-family: 'JetBrains Mono', monospace; font-size: 17px; color: var(--text); margin-top: 2px; }
+  #readout .stat .v small { font-size: 11px; color: var(--muted); }
+
+  #play {
+    position: absolute; bottom: 14px; right: 14px;
+    background: var(--red); color: #fff; border: none; border-radius: 10px;
+    padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; gap: 8px; font-family: inherit;
+  }
+  #play:active { transform: scale(0.97); }
+  .hint { position:absolute; top:14px; right:14px; font-size:11px; color:var(--muted); background:rgba(13,27,42,0.7); padding:6px 10px; border-radius:8px; border:1px solid var(--line);}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1><span class="dot"></span>Pitch Lab</h1>
+    <p class="sub">3D TrackMan pitch simulator</p>
+
+    <div id="pitcher-loader" style="display:none;margin-bottom:16px;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:8px;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);margin-bottom:6px;">Pitcher Pre-Load</div>
+      <div id="pitcher-loader-name" style="font-size:15px;font-weight:600;color:var(--text);margin-bottom:10px;"></div>
+      <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);display:block;margin-bottom:7px;">Pitch Type</label>
+      <select id="sim-pitch-type"></select>
+      <label style="font-size:11px;text-transform:uppercase;letter-spacing:0.6px;color:var(--muted);display:block;margin-top:10px;margin-bottom:7px;">Load Into</label>
+      <div class="seg" id="sim-target-seg">
+        <button data-t="A" class="active" style="border-color:var(--blue);">Pitch A</button>
+        <button data-t="B">Pitch B</button>
+      </div>
+      <button id="sim-load-btn" style="width:100%;margin-top:10px;background:var(--red);color:#fff;border:none;border-radius:8px;padding:9px 0;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">Load Average → Pitch <span id="sim-load-target">A</span></button>
+    </div>
+
+    <div class="group" style="border-top:none;padding-top:0;margin-top:0;">
+      <div class="group-title">Mode</div>
+      <div class="seg" id="overlay" style="margin-bottom:12px;">
+        <button data-o="single" class="active">Single pitch</button>
+        <button data-o="overlay">Overlay A / B</button>
+      </div>
+      <div id="ab-tabs" class="seg" style="display:none;">
+        <button data-p="A" class="active" style="border-color:#4FC3F7;">Pitch A</button>
+        <button data-p="B">Pitch B</button>
+      </div>
+    </div>
+
+    <div class="preset-row">
+      <label>Pitch preset <span id="editing-label" style="color:var(--blue);"></span></label>
+      <select id="preset">
+        <option value="custom">Custom</option>
+        <option value="ff">4-Seam Fastball</option>
+        <option value="si">Sinker / 2-Seam</option>
+        <option value="sl">Slider</option>
+        <option value="cu">Curveball</option>
+        <option value="ch">Changeup</option>
+        <option value="ct">Cutter</option>
+        <option value="sw">Sweeper</option>
+      </select>
+    </div>
+
+    <div class="preset-row">
+      <label>Import TrackMan CSV</label>
+      <input type="file" id="csv-input" accept=".csv" style="font-size:11px;color:var(--muted);width:100%;">
+      <div id="csv-status" style="font-size:11px;color:var(--muted);margin-top:6px;"></div>
+      <div id="csv-selectors" style="display:none;margin-top:10px;">
+        <label style="margin-top:8px;">Pitcher</label>
+        <select id="sel-pitcher"></select>
+        <label style="margin-top:8px;">Pitch type</label>
+        <select id="sel-type"></select>
+        <label style="margin-top:8px;">Pitch</label>
+        <select id="sel-row"></select>
+        <button id="csv-load" style="width:100%;margin-top:10px;background:var(--red);color:#fff;border:none;border-radius:8px;padding:9px 0;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;">Load into Pitch <span id="csv-load-target">A</span></button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Handedness</div>
+      <div class="seg" id="hand">
+        <button data-h="R" class="active">RHP</button>
+        <button data-h="L">LHP</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Release</div>
+      <div class="ctrl" data-key="velo"></div>
+      <div class="ctrl" data-key="relHeight"></div>
+      <div class="ctrl" data-key="relSide"></div>
+      <div class="ctrl" data-key="extension"></div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Movement</div>
+      <div class="seg" id="breakmode" style="margin-bottom:14px;">
+        <button data-m="spin" class="active">Spin-derived</button>
+        <button data-m="manual">Manual break</button>
+      </div>
+      <div id="spin-controls">
+        <div class="ctrl" data-key="spinRate"></div>
+        <div class="ctrl" data-key="spinAxis"></div>
+        <div class="ctrl" data-key="efficiency"></div>
+      </div>
+      <div id="manual-controls" style="display:none;">
+        <div class="ctrl" data-key="hBreakTarget"></div>
+        <div class="ctrl" data-key="vBreakTarget"></div>
+        <div class="ctrl" data-key="spinRate"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Location <span style="color:var(--muted);text-transform:none;letter-spacing:0;">· catcher's view</span></div>
+      <div class="ctrl" data-key="aimX"></div>
+      <div class="ctrl" data-key="aimZ"></div>
+    </div>
+
+    <div class="group">
+      <div class="group-title">Display</div>
+      <div class="seg" id="trail-seg">
+        <button data-t="on" class="active">Trail on</button>
+        <button data-t="off">Trail off</button>
+      </div>
+    </div>
+  </aside>
+
+  <div id="scene-wrap">
+    <canvas id="scene"></canvas>
+    <div id="views">
+      <button data-v="catcher" class="active">Catcher</button>
+      <button data-v="pitcher">Pitcher</button>
+      <button data-v="side">Side</button>
+      <button data-v="rhb">RHB</button>
+      <button data-v="lhb">LHB</button>
+      <button data-v="free">Free</button>
+    </div>
+    <div class="hint">Drag to orbit · scroll to zoom</div>
+    <div id="readout"></div>
+    <button id="play"><span>▶</span> Throw pitch</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+//  PHYSICS  — units: feet, seconds, mph; coords match TrackMan
+//  x = horizontal (toward 1B is +, catcher's view: + is to right)
+//  y = toward home plate (pitcher -> catcher is decreasing y)
+//  z = vertical (up +)
+// ============================================================
+const PLATE_Y = 0;            // home plate at y = 0
+const RUBBER_Y = 60.5;        // pitching rubber 60.5 ft from plate
+const G = 32.174;             // ft/s^2
+const RHO = 0.00237;          // air density slug/ft^3 (sea level, ~70F)
+const BALL_WEIGHT = 0.3203;   // lb (5.125 oz)
+const R_BALL = 0.121;         // radius ft (~1.45 in)
+const AREA = Math.PI * R_BALL * R_BALL;
+const CD = 0.35;              // drag coefficient
+const M = BALL_WEIGHT / G;    // mass in slugs
+
+// Convert mph -> ft/s
+const MPH = 1.46667;
+
+// Parameters (with ranges + formatting)
+const PARAMS = {
+  velo:       { label:'Velocity', min:60, max:105, step:0.5, val:93, unit:'mph' },
+  relHeight:  { label:'Release height', min:3.5, max:7.5, step:0.05, val:5.9, unit:'ft' },
+  relSide:    { label:'Release side', min:-4, max:4, step:0.1, val:-1.8, unit:'ft' },
+  extension:  { label:'Extension', min:4.5, max:7.5, step:0.05, val:6.3, unit:'ft' },
+  spinRate:   { label:'Spin rate', min:1000, max:3200, step:25, val:2300, unit:'rpm' },
+  spinAxis:   { label:'Spin axis', min:0, max:360, step:5, val:215, unit:'°(clock)' },
+  efficiency: { label:'Spin efficiency', min:0, max:100, step:1, val:95, unit:'%' },
+  hBreakTarget:{ label:'H-break (HB)', min:-30, max:30, step:0.5, val:14, unit:'in' },
+  vBreakTarget:{ label:'V-break (IVB)', min:-30, max:30, step:0.5, val:16, unit:'in' },
+  aimX:       { label:'Horizontal', min:-2.5, max:2.5, step:0.05, val:0, unit:'ft' },
+  aimZ:       { label:'Vertical', min:0.5, max:5.0, step:0.05, val:2.5, unit:'ft' },
+};
+
+function makePitch(hand) {
+  const p = { hand: hand || 'R', breakMode: 'spin' };
+  for (const k in PARAMS) p[k] = PARAMS[k].val;
+  return p;
+}
+const pitchA = makePitch('R');
+const pitchB = makePitch('R');
+// give B a slider-ish default so overlay isn't two identical pitches
+Object.assign(pitchB, { velo:85, spinRate:2500, spinAxis:85, efficiency:55, aimZ:2.3, aimX:-0.3 });
+
+let overlayOn = false;
+let active = 'A';                       // which pitch the controls edit
+function state() { return active === 'A' ? pitchA : pitchB; }  // active pitch accessor
+
+// Lift coefficient: tuned so a ~2300rpm backspin fastball gives ~17in IVB.
+function liftCoeff(S) { return Math.min(0.30, 1.15 * S); }
+
+// Combined acceleration (Magnus + drag + gravity), ft/s^2.
+// Spin axis is TrackMan "clock" degrees: 180 (6:00) = pure backspin -> force straight up.
+function accel(vel, spinRate, spinAxisDeg, efficiency, hand) {
+  const speed = Math.hypot(vel.x, vel.y, vel.z) || 1;
+  const omega = spinRate * 2 * Math.PI / 60;     // rad/s
+  const S = (R_BALL * omega) / speed;             // spin parameter
+  const Cl = liftCoeff(S) * (efficiency / 100);   // active-spin lift only
+  const aMag = (0.5 * RHO * AREA * Cl * speed * speed) / M;
+  const theta = (spinAxisDeg - 180) * Math.PI / 180;
+  let fz = Math.cos(theta);   // axis 180 -> backspin -> +z (up)
+  let fx = Math.sin(theta);
+  if (hand === 'L') fx = -fx;
+  const aD = (0.5 * RHO * AREA * CD * speed * speed) / M;
+  return {
+    x: aMag * fx - aD * vel.x / speed,
+    y: -aD * vel.y / speed,
+    z: aMag * fz - aD * vel.z / speed - G
+  };
+}
+
+// Integrate the trajectory. Returns path + movement metrics.
+function simulate(s) {
+  const startY = RUBBER_Y - s.extension;   // release distance from plate
+  const v0 = s.velo * MPH;
+
+  const dx = s.aimX - s.relSide;
+  const dy = PLATE_Y - startY;             // negative (toward plate)
+  const dz = s.aimZ - s.relHeight;
+  const dist = Math.hypot(dx, dy, dz);
+  let vx = v0 * dx / dist;
+  let vy = v0 * dy / dist;
+  let vz = v0 * dz / dist;
+  // launch upward to roughly counter gravity over the flight
+  vz += 0.5 * G * (Math.abs(dy) / Math.abs(vy));
+
+  let pos = { x: s.relSide, y: startY, z: s.relHeight };
+  let vel = { x: vx, y: vy, z: vz };
+  const dt = 0.001;
+  let t = 0;
+  const path = [];
+  // no-spin reference (drag + gravity only, same initial velocity)
+  let nP = { ...pos }, nV = { ...vel };
+
+  while (pos.y > PLATE_Y && t < 1.0) {
+    path.push({ x: pos.x, y: pos.y, z: pos.z, t });
+    const a = accel(vel, s.spinRate, s.spinAxis, s.efficiency, s.hand);
+    vel.x += a.x * dt; vel.y += a.y * dt; vel.z += a.z * dt;
+    pos.x += vel.x * dt; pos.y += vel.y * dt; pos.z += vel.z * dt;
+
+    const sp = Math.hypot(nV.x, nV.y, nV.z) || 1;
+    const aD = (0.5 * RHO * AREA * CD * sp * sp) / M;
+    nV.x += (-aD * nV.x / sp) * dt;
+    nV.y += (-aD * nV.y / sp) * dt;
+    nV.z += (-aD * nV.z / sp - G) * dt;
+    nP.x += nV.x * dt; nP.y += nV.y * dt; nP.z += nV.z * dt;
+    t += dt;
+  }
+
+  const last = path[path.length - 1] || pos;
+  const hBreak = (last.x - nP.x) * 12;   // inches, induced horizontal break
+  const vBreak = (last.z - nP.z) * 12;   // inches, induced vertical break
+  const vEnd = Math.hypot(vel.x, vel.y, vel.z) / MPH;
+
+  return { path, hBreak, vBreak, plateTime: t, plateX: last.x, plateZ: last.z, vEnd };
+}
+
+// Manual break mode: ignore spin for movement, apply a constant corrective
+// acceleration so the ball hits the user-specified IVB/HB exactly at the plate.
+function simulateManual(s) {
+  const startY = RUBBER_Y - s.extension;
+  const v0 = s.velo * MPH;
+  const dx = s.aimX - s.relSide;
+  const dy = PLATE_Y - startY;
+  const dz = s.aimZ - s.relHeight;
+  const dist = Math.hypot(dx, dy, dz);
+  let vx0 = v0 * dx / dist, vy0 = v0 * dy / dist, vz0 = v0 * dz / dist;
+  vz0 += 0.5 * G * (Math.abs(dy) / Math.abs(vy0));
+
+  function run(ax, az) {
+    let pos = { x: s.relSide, y: startY, z: s.relHeight };
+    let vel = { x: vx0, y: vy0, z: vz0 };
+    const dt = 0.001; let t = 0; const path = [];
+    while (pos.y > PLATE_Y && t < 1.0) {
+      path.push({ x: pos.x, y: pos.y, z: pos.z, t });
+      const sp = Math.hypot(vel.x, vel.y, vel.z) || 1;
+      const aD = (0.5 * RHO * AREA * CD * sp * sp) / M;
+      vel.x += (ax - aD * vel.x / sp) * dt;
+      vel.y += (-aD * vel.y / sp) * dt;
+      vel.z += (az - aD * vel.z / sp - G) * dt;
+      pos.x += vel.x * dt; pos.y += vel.y * dt; pos.z += vel.z * dt;
+      t += dt;
+    }
+    return { path, last: path[path.length - 1], t };
+  }
+
+  const ref = run(0, 0);            // no-break reference (drag + gravity)
+  const T = ref.t;
+  const hb = s.hBreakTarget / 12, vb = s.vBreakTarget / 12;  // ft
+  let ax = 2 * hb / (T * T), az = 2 * vb / (T * T);
+  let out = run(ax, az);
+  // one correction pass to nail the target exactly
+  const hAch = out.last.x - ref.last.x, vAch = out.last.z - ref.last.z;
+  ax *= hb / (hAch || 1e-9); az *= vb / (vAch || 1e-9);
+  out = run(ax, az);
+
+  const hBreak = (out.last.x - ref.last.x) * 12;
+  const vBreak = (out.last.z - ref.last.z) * 12;
+  const vEnd = v0 / MPH * 0.92;  // approximate end velocity
+  return { path: out.path, hBreak, vBreak, plateTime: out.t, plateX: out.last.x, plateZ: out.last.z, vEnd };
+}
+
+// Dispatcher: pick spin-derived or manual based on mode.
+function runSim(s) {
+  return s.breakMode === 'manual' ? simulateManual(s) : simulate(s);
+}
+
+// Compare two pitches: release-point gap, break difference, tunnel point, and
+// separation at the hitter's commit distance (~23.7 ft from plate).
+const COMMIT_Y = 23.7;
+function comparePitches(sA, sB, pA, pB) {
+  // interpolate a path at a given distance-from-plate y
+  function atY(path, y) {
+    for (let i = 1; i < path.length; i++) {
+      if (path[i].y <= y) {
+        const a = path[i-1], b = path[i];
+        const f = (a.y - y) / ((a.y - b.y) || 1e-9);
+        return { x: a.x + (b.x-a.x)*f, y, z: a.z + (b.z-a.z)*f };
+      }
+    }
+    return path[path.length-1];
+  }
+  // release-point gap (inches)
+  const relGap = {
+    h: Math.abs(pA.relSide - pB.relSide) * 12,
+    v: Math.abs(pA.relHeight - pB.relHeight) * 12,
+    ext: Math.abs(pA.extension - pB.extension) * 12,
+  };
+  relGap.total = Math.hypot(pA.relSide - pB.relSide, pA.relHeight - pB.relHeight, pA.extension - pB.extension) * 12;
+  // break difference (inches)
+  const breakDiff = { h: sA.hBreak - sB.hBreak, v: sA.vBreak - sB.vBreak };
+  breakDiff.total = Math.hypot(breakDiff.h, breakDiff.v);
+  // tunnel point: distance from plate where paths separate past threshold
+  const THRESH_IN = 1.5;
+  const startY = Math.min(sA.path[0].y, sB.path[0].y);
+  let tunnelY = 0;
+  for (let y = startY; y > 0; y -= 0.1) {
+    const a = atY(sA.path, y), b = atY(sB.path, y);
+    if (Math.hypot(a.x-b.x, a.z-b.z) * 12 > THRESH_IN) { tunnelY = y; break; }
+  }
+  const cA = atY(sA.path, COMMIT_Y), cB = atY(sB.path, COMMIT_Y);
+  const sepCommit = Math.hypot(cA.x-cB.x, cA.z-cB.z) * 12;
+  const pA0 = atY(sA.path, 0), pB0 = atY(sB.path, 0);
+  const sepPlate = Math.hypot(pA0.x-pB0.x, pA0.z-pB0.z) * 12;
+  return { relGap, breakDiff, tunnelY, sepCommit, sepPlate };
+}
+
+// Preset definitions (RHP baseline). Spin axis in clock degrees, 180 = pure backspin.
+const PRESETS = {
+  ff: { velo:94, relHeight:6.0, relSide:-1.8, extension:6.4, spinRate:2300, spinAxis:215, efficiency:96, aimX:0, aimZ:2.6 },
+  si: { velo:92, relHeight:5.7, relSide:-2.1, extension:6.5, spinRate:2150, spinAxis:240, efficiency:92, aimX:0.2, aimZ:1.9 },
+  sl: { velo:85, relHeight:5.9, relSide:-1.9, extension:6.2, spinRate:2500, spinAxis:85, efficiency:55, aimX:-0.3, aimZ:2.4 },
+  cu: { velo:79, relHeight:6.1, relSide:-1.7, extension:5.9, spinRate:2700, spinAxis:35, efficiency:80, aimX:0, aimZ:2.4 },
+  ch: { velo:85, relHeight:5.8, relSide:-2.0, extension:6.5, spinRate:1750, spinAxis:235, efficiency:88, aimX:0.2, aimZ:2.2 },
+  ct: { velo:90, relHeight:6.0, relSide:-1.8, extension:6.3, spinRate:2450, spinAxis:155, efficiency:70, aimX:-0.1, aimZ:2.4 },
+  sw: { velo:82, relHeight:5.7, relSide:-2.2, extension:6.1, spinRate:2850, spinAxis:95, efficiency:90, aimX:-0.4, aimZ:2.4 },
+};
+
+// ============================================================
+//  THREE.JS SCENE
+// ============================================================
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias:true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0D1B2A);
+scene.fog = new THREE.Fog(0x0D1B2A, 70, 160);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 500);
+
+// --- Lighting ---
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+const key = new THREE.DirectionalLight(0xffffff, 0.9);
+key.position.set(20, 40, 30); scene.add(key);
+const fill = new THREE.DirectionalLight(0x4FC3F7, 0.25);
+fill.position.set(-20, 10, -30); scene.add(fill);
+
+// --- Coordinate helper: TrackMan (x,y,z) -> three (X=x, Y=z up, Z=y depth) ---
+// We'll center scene around the flight. Home plate at origin region.
+function toScene(p) { return new THREE.Vector3(p.x, p.z, p.y); }
+
+// --- Ground ---
+const groundGeo = new THREE.PlaneGeometry(120, 160);
+const groundMat = new THREE.MeshStandardMaterial({ color:0x16331f, roughness:1 });
+const ground = new THREE.Mesh(groundGeo, groundMat);
+ground.rotation.x = -Math.PI/2;
+ground.position.z = 30; ground.position.y = -0.01;
+scene.add(ground);
+
+// dirt mound + plate area (simple)
+function dirtCircle(x, z, r, color) {
+  const g = new THREE.CircleGeometry(r, 40);
+  const m = new THREE.MeshStandardMaterial({ color, roughness:1 });
+  const c = new THREE.Mesh(g, m);
+  c.rotation.x = -Math.PI/2; c.position.set(x, 0.0, z);
+  scene.add(c);
+}
+dirtCircle(0, 0, 4, 0x6b4a2b);          // home plate dirt
+dirtCircle(0, 60.5, 9, 0x6b4a2b);       // mound
+
+// Home plate (pentagon)
+(function homePlate(){
+  const shape = new THREE.Shape();
+  const w = 17/12/2; // 17 inch wide
+  shape.moveTo(-w, 0); shape.lineTo(w, 0); shape.lineTo(w, -0.7);
+  shape.lineTo(0, -1.4); shape.lineTo(-w, -0.7); shape.closePath();
+  const geo = new THREE.ShapeGeometry(shape);
+  const mat = new THREE.MeshStandardMaterial({ color:0xeeeeee, roughness:0.7, side:THREE.DoubleSide });
+  const plate = new THREE.Mesh(geo, mat);
+  plate.rotation.x = -Math.PI/2; plate.position.set(0, 0.02, 0.9);
+  scene.add(plate);
+})();
+
+// Strike zone box (knees ~1.6ft to letters ~3.4ft, 17in wide) at front of plate
+let zone;
+(function strikeZone(){
+  const w = 17/12/2 + 0.12;
+  const bottom = 1.6, top = 3.4;
+  const pts = [
+    new THREE.Vector3(-w, bottom, 0), new THREE.Vector3(w, bottom, 0),
+    new THREE.Vector3(w, top, 0), new THREE.Vector3(-w, top, 0),
+    new THREE.Vector3(-w, bottom, 0),
+  ];
+  const geo = new THREE.BufferGeometry().setFromPoints(pts);
+  const mat = new THREE.LineBasicMaterial({ color:0x4FC3F7, transparent:true, opacity:0.55 });
+  zone = new THREE.Line(geo, mat);
+  scene.add(zone);
+  // inner thirds
+  for (const fx of [-w/3, w/3]) {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(fx,bottom,0), new THREE.Vector3(fx,top,0)]);
+    scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color:0x2b5a78, transparent:true, opacity:0.4 })));
+  }
+  for (const fz of [bottom+(top-bottom)/3, bottom+2*(top-bottom)/3]) {
+    const g = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-w,fz,0), new THREE.Vector3(w,fz,0)]);
+    scene.add(new THREE.Line(g, new THREE.LineBasicMaterial({ color:0x2b5a78, transparent:true, opacity:0.4 })));
+  }
+})();
+
+// Pitching rubber
+(function rubber(){
+  const geo = new THREE.BoxGeometry(2, 0.1, 0.5);
+  const mat = new THREE.MeshStandardMaterial({ color:0xdddddd });
+  const r = new THREE.Mesh(geo, mat);
+  r.position.set(0, 0.05, 60.5);
+  scene.add(r);
+})();
+
+// Batter silhouette (simple capsule-ish using cylinders)
+let batter;
+function makeBatter(side) {
+  if (batter) scene.remove(batter);
+  batter = new THREE.Group();
+  const mat = new THREE.MeshStandardMaterial({ color:0x22384d, roughness:1, transparent:true, opacity:0.85 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 3.2, 12), mat);
+  body.position.y = 2.4; batter.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 16), mat);
+  head.position.y = 4.4; batter.add(head);
+  // stand in the batter's box, ~ 2.5 ft to the side of plate
+  const offX = side === 'R' ? 2.4 : -2.4;
+  batter.position.set(offX, 0, 2.0);
+  batter.visible = false; // shown for batter views
+  scene.add(batter);
+}
+makeBatter('R');
+
+// Balls — A (blue) and B (amber). B hidden in single mode.
+const COLOR_A = 0x4FC3F7, COLOR_B = 0xEF9F27;
+
+// Baseball seam formula: theta = π/2 + atan(sin(2φ) / √2)
+// Two seams at 0 and π/2 phase create the figure-8 pattern.
+function makeSeamCurve(r, phaseOffset) {
+  const pts = [];
+  const N = 300;
+  for (let i = 0; i <= N; i++) {
+    const phi = (i / N) * 2 * Math.PI + phaseOffset;
+    const theta = Math.PI / 2 + Math.atan(Math.sin(2 * phi) / Math.SQRT2);
+    pts.push(new THREE.Vector3(
+      r * Math.sin(theta) * Math.cos(phi),
+      r * Math.cos(theta),
+      r * Math.sin(theta) * Math.sin(phi)
+    ));
+  }
+  return new THREE.CatmullRomCurve3(pts, true);
+}
+
+function makeBall(color) {
+  const r = R_BALL * 1.6;
+  const b = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 32, 32),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 })
+  );
+  const seamMat = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
+  const thickness = r * 0.055;
+  for (const phase of [0, Math.PI / 2]) {
+    const curve = makeSeamCurve(r * 1.005, phase);
+    const geo = new THREE.TubeGeometry(curve, 200, thickness, 6, true);
+    b.add(new THREE.Mesh(geo, seamMat));
+  }
+  scene.add(b);
+  return b;
+}
+const ballA = makeBall(COLOR_A);
+const ballB = makeBall(COLOR_B);
+ballB.visible = false;
+
+// Trajectory tubes, one per pitch.
+let trajA = null, trajB = null;
+let showTrail = true;
+function buildTube(path, color) {
+  const pts = path.map(toScene);
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const tube = new THREE.TubeGeometry(curve, Math.min(200, pts.length), 0.05, 8, false);
+  const mat = new THREE.MeshStandardMaterial({ color, transparent:true, opacity:0.5, emissive:0x102530 });
+  return new THREE.Mesh(tube, mat);
+}
+function drawTrajectories(simA, simB) {
+  if (trajA) { scene.remove(trajA); trajA.geometry.dispose(); trajA=null; }
+  if (trajB) { scene.remove(trajB); trajB.geometry.dispose(); trajB=null; }
+  trajA = buildTube(simA.path, COLOR_A); trajA.visible = showTrail; scene.add(trajA);
+  if (simB) { trajB = buildTube(simB.path, COLOR_B); trajB.visible = showTrail; scene.add(trajB); }
+}
+
+// ============================================================
+//  CAMERA VIEWS  (orbit + presets)
+// ============================================================
+const target = new THREE.Vector3(0, 2.5, 12); // look toward zone-ish
+const cam = { theta: 0, phi: 1.2, radius: 28, target: target.clone() };
+
+const VIEWS = {
+  // theta around Y, phi from vertical, radius
+  catcher: { pos:[0, 3.2, -8], look:[0,2.5,30] },
+  pitcher: { pos:[0, 6.5, 58], look:[0,2.5,10] },
+  side:    { pos:[42, 5.5, 30], look:[0,3,30] },
+  rhb:     { pos:[6.5, 4.2, 4], look:[0,2.6,40] },
+  lhb:     { pos:[-6.5, 4.2, 4], look:[0,2.6,40] },
+};
+let freeMode = false;
+
+function setView(name) {
+  document.querySelectorAll('#views button').forEach(b=>b.classList.toggle('active', b.dataset.v===name));
+  if (name === 'free') { freeMode = true; return; }
+  freeMode = false;
+  const v = VIEWS[name];
+  camera.position.set(...v.pos);
+  cam.target.set(...v.look);
+  camera.lookAt(cam.target);
+  // sync orbit spherical from current pos
+  syncOrbitFromCamera();
+  // show batter on batter views
+  if (name === 'rhb') { makeBatter('R'); batter.visible = true; }
+  else if (name === 'lhb') { makeBatter('L'); batter.visible = true; }
+  else if (batter) batter.visible = false;
+}
+function syncOrbitFromCamera() {
+  const off = new THREE.Vector3().subVectors(camera.position, cam.target);
+  cam.radius = off.length();
+  cam.phi = Math.acos(THREE.MathUtils.clamp(off.y / cam.radius, -1, 1));
+  cam.theta = Math.atan2(off.z, off.x);
+}
+
+// --- Orbit controls (custom, lightweight) ---
+let dragging = false, lastX=0, lastY=0;
+canvas.addEventListener('pointerdown', e=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; freeMode=true; document.querySelector('#views button[data-v="free"]').classList.add('active'); document.querySelectorAll('#views button').forEach(b=>{if(b.dataset.v!=='free')b.classList.remove('active');}); syncOrbitFromCamera(); });
+window.addEventListener('pointerup', ()=> dragging=false);
+window.addEventListener('pointermove', e=>{
+  if(!dragging) return;
+  const dx = e.clientX-lastX, dy=e.clientY-lastY;
+  lastX=e.clientX; lastY=e.clientY;
+  cam.theta -= dx*0.005;
+  cam.phi = THREE.MathUtils.clamp(cam.phi - dy*0.005, 0.15, Math.PI-0.15);
+  applyOrbit();
+});
+canvas.addEventListener('wheel', e=>{
+  e.preventDefault();
+  cam.radius = THREE.MathUtils.clamp(cam.radius + e.deltaY*0.03, 6, 90);
+  applyOrbit();
+}, { passive:false });
+function applyOrbit() {
+  const x = cam.target.x + cam.radius*Math.sin(cam.phi)*Math.cos(cam.theta);
+  const y = cam.target.y + cam.radius*Math.cos(cam.phi);
+  const z = cam.target.z + cam.radius*Math.sin(cam.phi)*Math.sin(cam.theta);
+  camera.position.set(x,y,z);
+  camera.lookAt(cam.target);
+}
+
+document.querySelectorAll('#views button').forEach(b=>{
+  b.addEventListener('click', ()=> setView(b.dataset.v));
+});
+
+// Trail visibility toggle
+document.querySelectorAll('#trail-seg button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#trail-seg button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    showTrail = b.dataset.t === 'on';
+    if (trajA) trajA.visible = showTrail;
+    if (trajB) trajB.visible = showTrail;
+  });
+});
+
+// ============================================================
+//  ANIMATION / THROW
+// ============================================================
+let simA = null, simB = null, comparison = null;
+let throwing = false, throwT = 0;
+
+function recompute() {
+  simA = runSim(pitchA);
+  simB = overlayOn ? runSim(pitchB) : null;
+  drawTrajectories(simA, simB);
+  ballA.position.copy(toScene(simA.path[0]));
+  if (simB) ballB.position.copy(toScene(simB.path[0]));
+  ballB.visible = overlayOn;
+  comparison = (overlayOn && simB) ? comparePitches(simA, simB, pitchA, pitchB) : null;
+  updateReadout();
+}
+
+function throwPitch() {
+  if (!simA) recompute();
+  throwing = true; throwT = 0;
+}
+document.getElementById('play').addEventListener('click', throwPitch);
+
+function brk(v) { return (v>=0?'+':'') + v.toFixed(1); }
+
+function updateReadout() {
+  if (!simA) return;
+  const el = document.getElementById('readout');
+  if (!overlayOn) {
+    const s = simA;
+    const modeTag = pitchA.breakMode === 'manual'
+      ? '<div class="stat"><div class="k">Mode</div><div class="v" style="color:#C8102E;">Manual</div></div>' : '';
+    el.innerHTML = `
+      <div class="stat"><div class="k">Velocity</div><div class="v">${pitchA.velo.toFixed(1)}<small> mph</small></div></div>
+      <div class="stat"><div class="k">H-Break</div><div class="v">${brk(s.hBreak)}<small> in</small></div></div>
+      <div class="stat"><div class="k">V-Break (IVB)</div><div class="v">${brk(s.vBreak)}<small> in</small></div></div>
+      <div class="stat"><div class="k">Plate time</div><div class="v">${s.plateTime.toFixed(3)}<small> s</small></div></div>
+      <div class="stat"><div class="k">Spin</div><div class="v">${Math.round(pitchA.spinRate)}<small> rpm</small></div></div>
+      ${modeTag}`;
+  } else {
+    const c = comparison;
+    el.innerHTML = `
+      <div class="stat"><div class="k" style="color:#4FC3F7;">Pitch A</div><div class="v">${pitchA.velo.toFixed(0)}<small> · ${brk(simA.hBreak)}/${brk(simA.vBreak)}</small></div></div>
+      <div class="stat"><div class="k" style="color:#EF9F27;">Pitch B</div><div class="v">${pitchB.velo.toFixed(0)}<small> · ${brk(simB.hBreak)}/${brk(simB.vBreak)}</small></div></div>
+      <div class="stat"><div class="k">Release gap</div><div class="v">${c.relGap.total.toFixed(1)}<small> in</small></div></div>
+      <div class="stat"><div class="k">Break diff</div><div class="v">${c.breakDiff.total.toFixed(1)}<small> in</small></div></div>
+      <div class="stat"><div class="k">Tunnel to</div><div class="v">${c.tunnelY.toFixed(1)}<small> ft out</small></div></div>
+      <div class="stat"><div class="k">Sep @ commit</div><div class="v">${c.sepCommit.toFixed(1)}<small> in</small></div></div>`;
+  }
+}
+
+// ============================================================
+//  BUILD CONTROLS UI
+// ============================================================
+function buildControls() {
+  document.querySelectorAll('.ctrl').forEach(div=>{
+    const key = div.dataset.key;
+    const p = PARAMS[key];
+    div.innerHTML = `
+      <div class="top">
+        <span class="name">${p.label}</span>
+        <span class="val"><span data-out="${key}">${fmt(key, state()[key])}</span><span class="unit">${p.unit}</span></span>
+      </div>
+      <input type="range" min="${p.min}" max="${p.max}" step="${p.step}" value="${state()[key]}" data-in="${key}">
+    `;
+  });
+  document.querySelectorAll('input[data-in]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      const key = inp.dataset.in;
+      state()[key] = parseFloat(inp.value);
+      syncControl(key);
+      document.getElementById('preset').value = 'custom';
+      recompute();
+    });
+  });
+}
+// Keep all sliders/readouts for a key in sync (a key can appear twice, e.g. spinRate)
+function syncControl(key) {
+  document.querySelectorAll(`[data-out="${key}"]`).forEach(o=> o.textContent = fmt(key, state()[key]));
+  document.querySelectorAll(`input[data-in="${key}"]`).forEach(i=>{ if (parseFloat(i.value)!==state()[key]) i.value = state()[key]; });
+}
+function fmt(key, v) {
+  const p = PARAMS[key];
+  if (p.step >= 1) return Math.round(v).toString();
+  return v.toFixed(p.step >= 0.5 ? 1 : 2);
+}
+
+// Refresh every slider + toggle to reflect the currently active pitch
+function refreshAllControls() {
+  const s = state();
+  for (const key in PARAMS) if (s[key] !== undefined) syncControl(key);
+  // handedness
+  document.querySelectorAll('#hand button').forEach(x=>x.classList.toggle('active', x.dataset.h===s.hand));
+  // break mode
+  document.querySelectorAll('#breakmode button').forEach(x=>x.classList.toggle('active', x.dataset.m===s.breakMode));
+  document.getElementById('spin-controls').style.display = s.breakMode==='spin' ? 'block' : 'none';
+  document.getElementById('manual-controls').style.display = s.breakMode==='manual' ? 'block' : 'none';
+}
+
+// Handedness toggle
+document.querySelectorAll('#hand button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#hand button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    state().hand = b.dataset.h;
+    recompute();
+  });
+});
+
+// Break-source toggle (spin-derived vs manual)
+document.querySelectorAll('#breakmode button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#breakmode button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    const newMode = b.dataset.m;
+    const cur = active === 'A' ? simA : simB;
+    if (newMode === 'manual' && cur) {
+      state().hBreakTarget = Math.round(cur.hBreak * 2) / 2;
+      state().vBreakTarget = Math.round(cur.vBreak * 2) / 2;
+      syncControl('hBreakTarget'); syncControl('vBreakTarget');
+    }
+    state().breakMode = newMode;
+    document.getElementById('spin-controls').style.display = state().breakMode==='spin' ? 'block' : 'none';
+    document.getElementById('manual-controls').style.display = state().breakMode==='manual' ? 'block' : 'none';
+    recompute();
+  });
+});
+
+// Overlay mode toggle (single vs A/B)
+document.querySelectorAll('#overlay button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#overlay button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    overlayOn = b.dataset.o === 'overlay';
+    document.getElementById('ab-tabs').style.display = overlayOn ? 'flex' : 'none';
+    if (!overlayOn) { active = 'A'; document.querySelectorAll('#ab-tabs button').forEach(x=>x.classList.toggle('active', x.dataset.p==='A')); }
+    document.getElementById('editing-label').textContent = overlayOn ? `· editing ${active}` : '';
+    document.getElementById('csv-load-target').textContent = active;
+    refreshAllControls();
+    recompute();
+  });
+});
+
+// A/B pitch tabs
+document.querySelectorAll('#ab-tabs button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('#ab-tabs button').forEach(x=>{ x.classList.remove('active'); x.style.borderColor=''; });
+    b.classList.add('active');
+    active = b.dataset.p;
+    b.style.borderColor = active==='A' ? '#4FC3F7' : '#EF9F27';
+    document.getElementById('editing-label').textContent = `· editing ${active}`;
+    document.getElementById('csv-load-target').textContent = active;
+    refreshAllControls();
+    updateReadout();
+  });
+});
+
+// Preset select
+document.getElementById('preset').addEventListener('change', e=>{
+  const v = e.target.value;
+  if (v === 'custom' || !PRESETS[v]) return;
+  const pre = PRESETS[v];
+  for (const k in pre) {
+    state()[k] = pre[k];
+    syncControl(k);
+  }
+  recompute();
+});
+
+// ---- CSV import (TrackMan-style) ----
+// Map common TrackMan column names (case/space-insensitive) to our params.
+const CSV_MAP = {
+  relspeed:'velo', pitchspeed:'velo', velocity:'velo', velo:'velo',
+  relheight:'relHeight', releaseheight:'relHeight', z0:'relHeight',
+  relside:'relSide', releaseside:'relSide', x0:'relSide',
+  extension:'extension', releaseextension:'extension',
+  spinrate:'spinRate', releasespinrate:'spinRate', spin:'spinRate',
+  spinaxis:'spinAxis', spindirection:'spinAxis', tilt:'spinAxis',
+  spinefficiency:'efficiency', activespin:'efficiency', efficiency:'efficiency',
+  inducedvertbreak:'_ivb', ivb:'_ivb', verticalbreak:'_ivb', vertbreakinduced:'_ivb',
+  horzbreak:'_hb', hb:'_hb', horizontalbreak:'_hb',
+  platelocside:'_locx', platex:'_locx', platelocheight:'_locz', platez:'_locz',
+};
+function normKey(s){ return s.toLowerCase().replace(/[^a-z0-9]/g,''); }
+
+// CSV parser that respects quoted fields (names like "Smith, John")
+function parseCSV(text) {
+  const lines = text.replace(/\r/g,'').split('\n').filter(l=>l.trim());
+  if (lines.length < 2) return null;
+  function splitLine(line) {
+    const out=[]; let cur='', q=false;
+    for (let i=0;i<line.length;i++){ const c=line[i];
+      if (c==='"'){ if(q&&line[i+1]==='"'){cur+='"';i++;} else q=!q; }
+      else if (c===','&&!q){ out.push(cur); cur=''; }
+      else cur+=c;
+    }
+    out.push(cur); return out;
+  }
+  const headers = splitLine(lines[0]).map(normKey);
+  const rows = lines.slice(1).map(l=>{
+    const cells = splitLine(l); const r={};
+    headers.forEach((h,i)=> r[h] = (cells[i]||'').trim());
+    return r;
+  });
+  return { headers, rows };
+}
+function findCol(headers, cands){ for(const c of cands){ if(headers.includes(c)) return c; } return null; }
+
+let csvData = null;   // { headers, rows, hPitcher, hType, hThrows }
+
+function applyRowToPitch(row, pitch) {
+  let ivb=null, hb=null;
+  for (const h in row) {
+    const target = CSV_MAP[h];
+    if (!target) continue;
+    const num = parseFloat(row[h]);
+    if (isNaN(num)) continue;
+    if (target === '_ivb') ivb = num;
+    else if (target === '_hb') hb = num;
+    else if (target === '_locx') pitch.aimX = Math.max(-2.5, Math.min(2.5, num/12));
+    else if (target === '_locz') pitch.aimZ = Math.max(0.5, Math.min(5.0, num/12));
+    else { const p = PARAMS[target]; if (p) pitch[target] = Math.max(p.min, Math.min(p.max, num)); }
+  }
+  // honor handedness if present
+  if (csvData && csvData.hThrows && row[csvData.hThrows]) {
+    pitch.hand = /^l/i.test(row[csvData.hThrows]) ? 'L' : 'R';
+  }
+  // measured break -> manual mode so it matches exactly
+  if (ivb !== null || hb !== null) {
+    pitch.breakMode = 'manual';
+    if (hb !== null) pitch.hBreakTarget = Math.max(-30, Math.min(30, hb));
+    if (ivb !== null) pitch.vBreakTarget = Math.max(-30, Math.min(30, ivb));
+  }
+}
+
+// Build an averaged pseudo-row from a set of rows (mean of every numeric column)
+function averageRows(rows) {
+  const out = {};
+  if (!rows.length) return out;
+  for (const h in rows[0]) {
+    const nums = rows.map(r=>parseFloat(r[h])).filter(n=>!isNaN(n));
+    if (nums.length) out[h] = (nums.reduce((a,b)=>a+b,0)/nums.length).toString();
+    else out[h] = rows[0][h]; // keep text (pitcher, type, throws)
+  }
+  return out;
+}
+
+function selectedRows() {
+  if (!csvData) return [];
+  const pSel = document.getElementById('sel-pitcher').value;
+  const tSel = document.getElementById('sel-type').value;
+  return csvData.rows.filter(r=>
+    (csvData.hPitcher ? r[csvData.hPitcher]===pSel : true) &&
+    (csvData.hType ? r[csvData.hType]===tSel : true));
+}
+
+function refreshPitcherSelect() {
+  const sel = document.getElementById('sel-pitcher');
+  const pitchers = csvData.hPitcher
+    ? [...new Set(csvData.rows.map(r=>r[csvData.hPitcher]).filter(Boolean))].sort()
+    : ['(all rows)'];
+  sel.innerHTML = pitchers.map(p=>`<option>${p}</option>`).join('');
+  refreshTypeSelect();
+}
+function refreshTypeSelect() {
+  const sel = document.getElementById('sel-type');
+  const pSel = document.getElementById('sel-pitcher').value;
+  const rows = csvData.hPitcher ? csvData.rows.filter(r=>r[csvData.hPitcher]===pSel) : csvData.rows;
+  const types = csvData.hType
+    ? [...new Set(rows.map(r=>r[csvData.hType]).filter(Boolean))].sort()
+    : ['(all)'];
+  sel.innerHTML = types.map(t=>`<option>${t}</option>`).join('');
+  refreshRowSelect();
+}
+function pitchRowLabel(r, idx) {
+  const speedCol = findCol(csvData.headers, ['relspeed','pitchspeed','velocity','velo']);
+  const v = speedCol ? parseFloat(r[speedCol]) : NaN;
+  let label = `Pitch ${idx+1}`;
+  if (!isNaN(v)) label += ` · ${v.toFixed(1)} mph`;
+  const ballsCol = findCol(csvData.headers, ['balls']);
+  const strikesCol = findCol(csvData.headers, ['strikes']);
+  const countCol = findCol(csvData.headers, ['count']);
+  if (ballsCol && strikesCol && r[ballsCol] !== '' && r[strikesCol] !== '') {
+    label += ` [${r[ballsCol]}-${r[strikesCol]}]`;
+  } else if (countCol && r[countCol]) {
+    label += ` [${r[countCol]}]`;
+  }
+  const batterCol = findCol(csvData.headers, ['battername','batter','hitter','batterside']);
+  if (batterCol && r[batterCol]) label += ` vs ${r[batterCol]}`;
+  const inningCol = findCol(csvData.headers, ['inning','inn']);
+  const tbCol = findCol(csvData.headers, ['top/bottom','topbottom','halfinning']);
+  if (inningCol && r[inningCol]) {
+    const tb = tbCol ? (r[tbCol][0]||'').toUpperCase() : '';
+    label += ` (${tb}${r[inningCol]})`;
+  }
+  const resultCol = findCol(csvData.headers, ['pitchcall','pitchresult','result']);
+  if (resultCol && r[resultCol]) label += ` — ${r[resultCol]}`;
+  return label;
+}
+
+function refreshRowSelect() {
+  const sel = document.getElementById('sel-row');
+  const rows = selectedRows();
+  let opts = `<option value="avg">Average (${rows.length} pitch${rows.length===1?'':'es'})</option>`;
+  rows.forEach((r,i)=>{
+    opts += `<option value="${i}">${pitchRowLabel(r, i)}</option>`;
+  });
+  sel.innerHTML = opts;
+}
+
+document.getElementById('csv-input').addEventListener('change', e=>{
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const parsed = parseCSV(reader.result);
+    const status = document.getElementById('csv-status');
+    if (!parsed || !parsed.rows.length) { status.textContent = 'Could not read any rows.'; return; }
+    parsed.hPitcher = findCol(parsed.headers, ['pitcher','pitchername','playername']);
+    parsed.hType    = findCol(parsed.headers, ['taggedpitchtype','autopitchtype','pitchtype','pitchcall']);
+    parsed.hThrows  = findCol(parsed.headers, ['pitcherthrows','throws','pitchhand','pthrows']);
+    csvData = parsed;
+    document.getElementById('csv-selectors').style.display = 'block';
+    refreshPitcherSelect();
+    const npitch = parsed.hPitcher ? new Set(parsed.rows.map(r=>r[parsed.hPitcher])).size : 0;
+    status.textContent = `${parsed.rows.length} pitches loaded${npitch?`, ${npitch} pitcher(s)`:''}. Pick one below.`;
+  };
+  reader.readAsText(file);
+});
+
+document.getElementById('sel-pitcher').addEventListener('change', refreshTypeSelect);
+document.getElementById('sel-type').addEventListener('change', refreshRowSelect);
+
+document.getElementById('csv-load').addEventListener('click', ()=>{
+  if (!csvData) return;
+  const rows = selectedRows();
+  if (!rows.length) return;
+  const choice = document.getElementById('sel-row').value;
+  const row = choice === 'avg' ? averageRows(rows) : rows[parseInt(choice)];
+  applyRowToPitch(row, state());
+  refreshAllControls();
+  document.getElementById('preset').value = 'custom';
+  recompute();
+  const pSel = document.getElementById('sel-pitcher').value;
+  const tSel = document.getElementById('sel-type').value;
+  const what = choice === 'avg' ? `avg ${tSel}` : `${tSel} #${parseInt(choice)+1}`;
+  document.getElementById('csv-status').textContent = `Loaded ${pSel} — ${what} into Pitch ${active}.`;
+});
+
+// ============================================================
+//  RENDER LOOP
+// ============================================================
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (canvas.width !== w || canvas.height !== h) {
+    renderer.setSize(w, h, false);
+    camera.aspect = w/h; camera.updateProjectionMatrix();
+  }
+}
+let lastTime = performance.now();
+const PLAY_SPEED = 0.55; // slow-mo factor
+function animateBall(ball, sim, tt) {
+  if (!sim) return;
+  const path = sim.path;
+  if (tt >= sim.plateTime) {
+    ball.position.copy(toScene(path[path.length-1]));
+  } else {
+    const idx = Math.min(path.length-1, Math.floor((tt / sim.plateTime) * path.length));
+    ball.position.copy(toScene(path[idx]));
+  }
+}
+function loop(now) {
+  resize();
+  const dt = (now - lastTime)/1000; lastTime = now;
+
+  // ball spin animation
+  ballA.rotation.x += 0.3; ballA.rotation.y += 0.1;
+  ballB.rotation.x += 0.3; ballB.rotation.y += 0.1;
+
+  if (throwing && simA) {
+    throwT += dt;
+    const tt = throwT * PLAY_SPEED;
+    const maxDur = Math.max(simA.plateTime, simB ? simB.plateTime : 0);
+    animateBall(ballA, simA, tt);
+    if (overlayOn) animateBall(ballB, simB, tt);
+    if (tt >= maxDur) throwing = false;
+  }
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---- init ----
+buildControls();
+setView('catcher');
+recompute();
+requestAnimationFrame(loop);
+window.addEventListener('resize', resize);
+
+// ---- Pitcher pre-load from URL params ----
+(function() {
+  const params  = new URLSearchParams(window.location.search);
+  const pitcher = params.get('pitcher');
+  const team    = params.get('team') || '';
+  if (!pitcher) return;
+
+  document.getElementById('pitcher-loader').style.display = 'block';
+  document.getElementById('pitcher-loader-name').textContent = pitcher;
+
+  let pitchData = {};
+
+  fetch(`/api/pitcher_pitches?player=${encodeURIComponent(pitcher)}&team=${encodeURIComponent(team)}`)
+    .then(r => r.json())
+    .then(data => {
+      pitchData = data.pitches || {};
+      const types = Object.keys(pitchData);
+      if (!types.length) {
+        document.getElementById('pitcher-loader').innerHTML =
+          '<p style="color:var(--muted);font-size:12px;">No pitch data found for this pitcher.</p>';
+        return;
+      }
+      const sel = document.getElementById('sim-pitch-type');
+      sel.innerHTML = types.map(t => `<option value="${t}">${t}</option>`).join('');
+    })
+    .catch(() => {
+      document.getElementById('pitcher-loader').innerHTML =
+        '<p style="color:var(--muted);font-size:12px;">Could not load pitcher data.</p>';
+    });
+
+  // A/B target toggle
+  let simLoadTarget = 'A';
+  document.querySelectorAll('#sim-target-seg button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#sim-target-seg button').forEach(x => {
+        x.classList.remove('active');
+        x.style.borderColor = '';
+      });
+      b.classList.add('active');
+      b.style.borderColor = 'var(--blue)';
+      simLoadTarget = b.dataset.t;
+      document.getElementById('sim-load-target').textContent = simLoadTarget;
+    });
+  });
+
+  document.getElementById('sim-load-btn').addEventListener('click', () => {
+    const pt  = document.getElementById('sim-pitch-type').value;
+    const row = pitchData[pt];
+    if (!row) return;
+
+    const target = simLoadTarget === 'B' ? pitchB : pitchA;
+
+    // Normalize keys to match CSV_MAP (lowercase, alphanumeric only)
+    const normalized = {};
+    for (const k in row) {
+      normalized[k.toLowerCase().replace(/[^a-z0-9]/g, '')] = String(row[k]);
+    }
+
+    // Set handedness directly (applyRowToPitch needs csvData for this normally)
+    if (normalized.pitcherthrows) {
+      target.hand = /^l/i.test(normalized.pitcherthrows) ? 'L' : 'R';
+    }
+
+    applyRowToPitch(normalized, target);
+
+    // If loading into B, switch to overlay mode so both pitches are visible
+    if (simLoadTarget === 'B' && !overlayOn) {
+      overlayOn = true;
+      active = 'B';
+      document.querySelectorAll('#overlay button').forEach(x => x.classList.toggle('active', x.dataset.o === 'overlay'));
+      document.getElementById('ab-tabs').style.display = 'flex';
+      document.querySelectorAll('#ab-tabs button').forEach(x => x.classList.toggle('active', x.dataset.p === 'B'));
+      document.getElementById('editing-label').textContent = '· editing B';
+      document.getElementById('csv-load-target').textContent = 'B';
+    } else if (simLoadTarget === 'A') {
+      active = 'A';
+      document.querySelectorAll('#ab-tabs button').forEach(x => x.classList.toggle('active', x.dataset.p === 'A'));
+    }
+
+    refreshAllControls();
+    document.getElementById('preset').value = 'custom';
+    document.getElementById('editing-label').textContent =
+      overlayOn ? `· editing ${simLoadTarget}` : `(${pt})`;
+    recompute();
+  });
+})();
+</script>
+</body>
+</html>

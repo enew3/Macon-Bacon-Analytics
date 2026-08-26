@@ -5,9 +5,15 @@ config.py
 csvs/
 .baseball_cache.parquet
 synced_files.json
+numbers.csv
+roster.csv
+season_data.csv
+processed_games.json
+logs/
 
 # Generated reports
 *.pdf
+reports/
 
 # Python
 __pycache__/

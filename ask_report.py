@@ -11,7 +11,7 @@ import pandas as pd
 sys.path.insert(0, os.path.dirname(__file__))
 from generate_reports import (
     load_csv, build_pdf, build_opponent_team_pdf, build_hitter_pdf,
-    sanitize_pitch_types, CSV_DIR, REPORTS_DIR, SEASON_FILE,
+    CSV_DIR, REPORTS_DIR, SEASON_FILE,
 )
 
 
@@ -57,7 +57,6 @@ def load_all_data():
             df["PitchType"] = df["TaggedPitchType"].fillna("Undefined")
         else:
             df["PitchType"] = "Undefined"
-        df = sanitize_pitch_types(df)
         return df
 
     csv_files = glob.glob(os.path.join(CSV_DIR, "**", "*.csv"), recursive=True) \

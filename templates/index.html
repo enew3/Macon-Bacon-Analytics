@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Macon Bacon — Analytics</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;600;700&family=Inter:wght@400;500;600&display=swap');
 
@@ -37,24 +38,24 @@
     /* ── Tabs ── */
     .tabs {
       display: flex;
-      gap: 0.4rem;
+      gap: 0.5rem;
       margin-bottom: 1.2rem;
       background: #111;
       border: 1px solid #222;
-      border-radius: 10px;
-      padding: 0.3rem;
+      border-radius: 12px;
+      padding: 0.4rem;
       width: 100%;
-      max-width: 700px;
+      max-width: 900px;
     }
     .tab {
       flex: 1;
-      padding: 0.55rem;
+      padding: 0.7rem 0.5rem;
       background: transparent;
       color: #666;
       border: none;
-      border-radius: 7px;
+      border-radius: 9px;
       font-family: 'Oswald', sans-serif;
-      font-size: 0.88rem;
+      font-size: 1rem;
       font-weight: 600;
       letter-spacing: 0.05em;
       text-transform: uppercase;
@@ -84,29 +85,56 @@
     }
     #reports-card { max-width: 480px; }
     #leaderboard-card { max-width: 1100px; }
-    #availability-card { max-width: 1100px; }
+    #reclassify-card { max-width: 920px; }
+    #umpire-card     { max-width: 960px; }
+    .ump-stat-card { background:#111; border:1px solid #242424; border-radius:8px; padding:0.8rem 1rem; text-align:center; }
+    .ump-stat-val  { font-family:'Oswald',sans-serif; font-size:1.8rem; color:#f0f0f0; line-height:1.1; }
+    .ump-stat-lbl  { font-size:0.68rem; color:#666; text-transform:uppercase; letter-spacing:0.07em; margin-top:0.25rem; }
+    .ump-blue .ump-stat-val  { color:#4A90D9; }
+    .ump-orange .ump-stat-val{ color:#E8913A; }
+    .ump-section-label { font-size:0.68rem; color:#666; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:0.55rem; }
+    #ump-table tbody tr:hover { background:#1a1a1a !important; }
+    #ump-table td { padding:0.32rem 0.6rem; }
+    #rc-apply-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
-    /* ── Availability grid ── */
-    .avail-wrap { overflow-x: auto; border-radius: 8px; border: 1px solid #242424; margin-top: 1rem; }
-    .avail-wrap table { width: 100%; border-collapse: collapse; font-size: 0.8rem; white-space: nowrap; }
-    .avail-wrap thead tr { background: #1a1a2e; }
-    .avail-wrap thead th {
-      padding: 0.55rem 0.7rem; text-align: center;
-      font-family: 'Oswald', sans-serif; font-size: 0.75rem;
-      font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
-      color: #aaa; border-bottom: 2px solid #242424; cursor: pointer; user-select: none;
+    /* ── Game calendar ── */
+    .cal-wrap { margin-top: 0; }
+    .cal-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:0.55rem; }
+    .cal-nav {
+      background:transparent; border:1px solid #2a2a2a; border-radius:6px;
+      color:#777; cursor:pointer; font-size:1rem; padding:0.25rem 0.55rem;
+      transition:color 0.12s, border-color 0.12s; line-height:1;
     }
-    .avail-wrap thead th:first-child { text-align: left; }
-    .avail-wrap thead th.col-highlight { color: #BE1E2D; background: rgba(190,30,45,0.12); }
-    .avail-wrap tbody tr { border-bottom: 1px solid #1e1e1e; }
-    .avail-wrap tbody tr:hover { background: #1e1e1e; }
-    .avail-wrap tbody td { padding: 0.45rem 0.7rem; text-align: center; color: #888; font-size: 0.78rem; }
-    .avail-wrap tbody td:first-child { text-align: left; font-weight: 600; color: #fff; font-size: 0.82rem; }
-    .avail-wrap tbody td.col-highlight { background: rgba(190,30,45,0.07); }
-    .avail-cell-used { color: #fff !important; font-weight: 600; }
-    .rest-green { color: #4caf7d !important; font-weight: 700; }
-    .rest-yellow { color: #f4a261 !important; font-weight: 700; }
-    .rest-red { color: #e84355 !important; font-weight: 700; }
+    .cal-nav:hover:not(:disabled) { color:#f0f0f0; border-color:#555; }
+    .cal-nav:disabled { opacity:0.2; cursor:default; }
+    .cal-title { font-family:'Oswald',sans-serif; font-size:0.88rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; color:#ccc; }
+    .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+    .cal-dow { text-align:center; font-size:0.6rem; font-weight:600; text-transform:uppercase; letter-spacing:0.07em; color:#3a3a3a; padding:0.25rem 0; }
+    .cal-cell { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:0.8rem; color:#2a2a2a; }
+    .cal-active { background:rgba(190,30,45,0.13); color:#e84355; font-weight:600; cursor:pointer; border:1px solid rgba(190,30,45,0.22); transition:background 0.12s; }
+    .cal-active:hover { background:rgba(190,30,45,0.28); }
+    .cal-selected { background:#BE1E2D !important; color:#fff !important; border-color:#BE1E2D !important; box-shadow:0 2px 10px rgba(190,30,45,0.4); }
+    .cal-season-btn { width:100%; margin-top:0.55rem; padding:0.42rem; background:transparent; border:1px solid #252525; border-radius:6px; color:#555; font-size:0.76rem; font-family:'Inter',sans-serif; cursor:pointer; transition:color 0.12s,border-color 0.12s; }
+    .cal-season-btn:hover { color:#999; border-color:#444; }
+    .cal-season-active { color:#f0f0f0 !important; border-color:#BE1E2D !important; background:rgba(190,30,45,0.1) !important; }
+    .cal-subsel { display:flex; gap:4px; margin-top:0.45rem; flex-wrap:wrap; }
+    .cal-subsel-btn { flex:1; padding:0.38rem 0.4rem; background:#1a1a1a; border:1px solid #2a2a2a; border-radius:6px; color:#777; font-size:0.74rem; cursor:pointer; transition:all 0.12s; white-space:nowrap; }
+    .cal-subsel-btn:hover { color:#f0f0f0; border-color:#555; }
+    .cal-subsel-btn.active { background:rgba(190,30,45,0.15); border-color:#BE1E2D; color:#e84355; }
+    .cal-loading { font-size:0.78rem; color:#444; padding:0.5rem 0; }
+    .cal-range { background:rgba(190,30,45,0.18) !important; color:#f0f0f0 !important; border:1px solid rgba(190,30,45,0.25); }
+    .cal-range-empty { background:rgba(190,30,45,0.05) !important; }
+    /* ── Small calendar variant (non-Reports tabs) ── */
+    .cal-sm { max-width:280px; }
+    .cal-sm .cal-header { margin-bottom:0.38rem; }
+    .cal-sm .cal-title { font-size:0.78rem; }
+    .cal-sm .cal-nav { font-size:0.85rem; padding:0.15rem 0.42rem; }
+    .cal-sm .cal-grid { gap:2px; }
+    .cal-sm .cal-dow { font-size:0.52rem; padding:0.16rem 0; }
+    .cal-sm .cal-cell { font-size:0.68rem; }
+    .cal-sm .cal-season-btn { font-size:0.65rem; padding:0.3rem; margin-top:0.38rem; }
+    .cal-sm .cal-subsel-btn { font-size:0.62rem; padding:0.22rem 0.3rem; }
+    .cal-sm .cal-loading { font-size:0.7rem; }
 
     /* ── Form fields ── */
     .field + .field { margin-top: 1rem; }
@@ -232,8 +260,10 @@
 <div class="tabs" id="tabs" style="display:none">
   <button class="tab active" onclick="switchTab('reports')">Reports</button>
   <button class="tab" onclick="switchTab('leaderboard')">Leaderboard</button>
-  <button class="tab" onclick="switchTab('availability')">Availability</button>
   <button class="tab" onclick="switchTab('explore')">Explore</button>
+  <button class="tab" onclick="switchTab('simulator')">Simulator</button>
+  <button class="tab" onclick="switchTab('reclassify')">Reclassify</button>
+  <button class="tab" onclick="switchTab('umpire')">Umpire</button>
 </div>
 
 <!-- ── Reports card ── -->
@@ -254,16 +284,36 @@
         <option value="">— select type —</option>
         <option value="pitcher">Individual Pitcher Report</option>
         <option value="hitter">Individual Hitter Report</option>
-        <option value="team">Team Scouting Report</option>
+        <option value="team">Team Pitching Scouting Report</option>
+        <option value="team_hitting">Team Hitting Scouting Report</option>
       </select>
     </div>
     <div class="field">
       <label>Game</label>
-      <select id="game" onchange="onGame()" disabled><option value="">— select game —</option></select>
+      <select id="game" onchange="onGame()" disabled style="display:none"><option value="">— select game —</option></select>
+      <div id="game-calendar" class="cal-wrap" style="display:none"></div>
+      <div id="game-cal-loading" class="cal-loading" style="display:none">Loading games…</div>
     </div>
     <div class="field" id="pfield" style="display:none">
       <label>Player</label>
       <select id="player" onchange="onPlayer()" disabled><option value="">— select player —</option></select>
+    </div>
+    <div id="extra-cols-section" style="display:none; margin-top:0.75rem;">
+      <div style="font-size:0.72rem; color:#555; text-transform:uppercase; letter-spacing:0.1em; margin-bottom:0.5rem; display:flex; align-items:center; gap:0.5rem;">
+        <span>Report Columns</span>
+        <span style="font-size:0.65rem; color:#444; text-transform:none; letter-spacing:0;">(pre-checked = default &nbsp;·&nbsp; <span style="color:#BE1E2D;">+</span> = optional add-on)</span>
+      </div>
+      <div id="extra-cols-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:0.3rem 1rem;"></div>
+    </div>
+    <div id="splits-option" style="display:none; margin-top:0.6rem;">
+      <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.78rem; color:#bbb; cursor:pointer;">
+        <input type="checkbox" id="chk-splits" checked style="accent-color:#BE1E2D; width:13px; height:13px;">
+        Include L/R Splits
+      </label>
+      <label style="display:flex; align-items:center; gap:0.4rem; font-size:0.78rem; color:#bbb; cursor:pointer; margin-top:0.3rem;">
+        <input type="checkbox" id="chk-heatmaps" style="accent-color:#BE1E2D; width:13px; height:13px;">
+        Include L/R Heatmaps
+      </label>
     </div>
     <hr class="divider">
     <button class="btn-primary" id="genbtn" onclick="generate()" disabled>Generate Report</button>
@@ -277,11 +327,7 @@
   <div class="lb-controls">
     <div class="field" style="flex:1.5">
       <label>Team</label>
-      <select id="lb-team" onchange="loadLeaderboard()"><option value="">All Teams</option></select>
-    </div>
-    <div class="field" style="flex:2">
-      <label>Game</label>
-      <select id="lb-game" onchange="loadLeaderboard()"><option value="">Season Long</option></select>
+      <select id="lb-team" onchange="onLbTeam()"><option value="">All Teams</option></select>
     </div>
     <div>
       <label>Type</label>
@@ -291,6 +337,7 @@
       </div>
     </div>
   </div>
+  <div id="lb-calendar" class="cal-wrap cal-sm" style="margin-bottom:1rem;"></div>
   <div class="tbl-wrap">
     <div class="lb-empty" id="lb-empty">Select a team to load stats.</div>
     <table id="lb-table" style="display:none">
@@ -300,25 +347,24 @@
   </div>
 </div>
 
-<!-- ── Availability card ── -->
-<div class="card" id="availability-card" style="display:none">
-  <div class="lb-controls">
-    <div class="field" style="flex:1.5">
-      <label>Opponent Team</label>
-      <select id="avail-team" onchange="loadAvailability()"><option value="">— select team —</option></select>
-    </div>
-    <div style="align-self:flex-end; font-size:0.72rem; color:#444; text-transform:uppercase; letter-spacing:0.08em; padding-bottom:0.5rem;">
-      Click a game column to highlight &nbsp;·&nbsp; Green = rested &nbsp;·&nbsp; Red = recently used
-    </div>
-  </div>
-  <div class="avail-wrap" id="avail-wrap">
-    <div class="lb-empty">Select a team to view pitcher availability.</div>
-  </div>
-</div>
 
 <!-- ── Explore card ── -->
 <div class="card" id="explore-card" style="display:none">
   <div class="explore-controls">
+    <div class="field">
+      <label>Pitch Type</label>
+      <select id="exp-pitch" onchange="renderPitchLog()">
+        <option value="">All Pitches</option>
+        <option>Four-Seam</option>
+        <option>Sinker</option>
+        <option>Cutter</option>
+        <option>Slider</option>
+        <option>Slurve</option>
+        <option>Curveball</option>
+        <option>Changeup</option>
+        <option>Splitter</option>
+      </select>
+    </div>
     <div class="field">
       <label>Team</label>
       <select id="exp-team" onchange="onExpTeam()"><option value="">— select team —</option></select>
@@ -327,29 +373,309 @@
       <label>Pitcher</label>
       <select id="exp-player" onchange="onExpPlayer()" disabled><option value="">— select pitcher —</option></select>
     </div>
-    <div class="field">
-      <label>Game</label>
-      <select id="exp-game" onchange="loadPitchLog()" disabled><option value="season">Season Long (all games)</option></select>
-    </div>
-    <div class="field">
-      <label>Pitch Type</label>
-      <select id="exp-pitch" onchange="renderPitchLog()" disabled><option value="">All Pitches</option></select>
-    </div>
   </div>
+  <div id="exp-cal-loading" class="cal-loading" style="display:none">Loading games…</div>
+  <div id="exp-calendar" class="cal-wrap cal-sm" style="display:none; margin-bottom:1rem;"></div>
   <div class="explore-wrap" id="explore-wrap">
     <div class="exp-empty">Select a team and pitcher to explore pitch data.</div>
+  </div>
+</div>
+
+<!-- ── Simulator card ── -->
+<div class="card" id="simulator-card" style="display:none; max-width:500px;">
+  <h2 style="font-family:'Oswald',sans-serif;font-size:1.1rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;margin-bottom:1.2rem;">
+    <span style="color:#BE1E2D;">Pitch Lab</span> Simulator
+  </h2>
+  <div class="field">
+    <label>Team</label>
+    <select id="sim-team" onchange="onSimTeam()"><option value="">— select team —</option></select>
+  </div>
+  <div class="field" id="sim-pitcher-field" style="display:none">
+    <label>Pitcher <span style="font-weight:400;font-size:0.75rem;color:#555;">(optional pre-load)</span></label>
+    <select id="sim-pitcher"><option value="">— no pre-load —</option></select>
+  </div>
+  <button onclick="launchSimulator()" style="margin-top:1rem;width:100%;background:#BE1E2D;color:#fff;border:none;border-radius:8px;padding:0.65rem 0;font-family:'Oswald',sans-serif;font-size:1rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;">Launch Simulator →</button>
+</div>
+
+<!-- ── Reclassify card ── -->
+<div class="card" id="reclassify-card" style="display:none;">
+  <h2 style="font-family:'Oswald',sans-serif;font-size:1.1rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#fff;margin-bottom:1.2rem;">
+    <span style="color:#BE1E2D;">Pitch</span> Reclassifier
+  </h2>
+  <select id="rc-team" style="display:none"></select>
+  <div style="margin-bottom:0.5rem;">
+    <div class="field" id="rc-pitcher-field" style="margin:0">
+      <label>Pitcher</label>
+      <select id="rc-pitcher" onchange="onRcPitcher()"><option value="">— select pitcher —</option></select>
+    </div>
+  </div>
+  <div id="rc-game-field" style="display:none; margin-bottom:0.8rem;">
+    <label style="display:block;font-size:0.68rem;font-weight:600;text-transform:uppercase;letter-spacing:0.1em;color:#666;margin-bottom:0.4rem;">Game</label>
+    <div id="rc-calendar" class="cal-wrap cal-sm"></div>
+  </div>
+  <div id="rc-chart" style="width:100%;height:440px;background:#111;border-radius:8px;border:1px solid #242424;"></div>
+  <div style="margin-top:0.75rem;background:#111;border-radius:8px;padding:0.75rem 1rem;border:1px solid #242424;">
+    <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap;">
+      <span id="rc-sel-count" style="color:#666;font-size:0.84rem;flex:1;min-width:160px;">Draw a box or lasso on the chart to select pitches</span>
+      <select id="rc-new-type" onchange="updateRcSelection()" style="background:#1e1e1e;color:#f0f0f0;border:1px solid #333;border-radius:6px;padding:0.4rem 0.6rem;font-size:0.84rem;">
+        <option value="">— new pitch type —</option>
+        <option value="Four-Seam">Four-Seam</option>
+        <option value="Sinker">Sinker</option>
+        <option value="Cutter">Cutter</option>
+        <option value="Slider">Slider</option>
+        <option value="Slurve">Slurve</option>
+        <option value="Curveball">Curveball</option>
+        <option value="Changeup">Changeup</option>
+        <option value="Splitter">Splitter</option>
+      </select>
+      <select id="rc-new-pitcher" onchange="updateRcSelection()" style="background:#1e1e1e;color:#f0f0f0;border:1px solid #333;border-radius:6px;padding:0.4rem 0.6rem;font-size:0.84rem;">
+        <option value="">— reassign pitcher —</option>
+      </select>
+      <button id="rc-apply-btn" onclick="applyReclassify()" disabled
+        style="background:#BE1E2D;color:#fff;border:none;border-radius:6px;padding:0.45rem 1.2rem;font-family:'Oswald',sans-serif;font-size:0.9rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;">
+        Apply
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Umpire Report Card ── -->
+<div class="card" id="umpire-card" style="display:none;">
+  <div style="margin-bottom:1.2rem; display:flex; align-items:flex-end; gap:1.2rem; flex-wrap:wrap;">
+    <div>
+      <h2 style="font-family:'Oswald',sans-serif; font-size:1.3rem; color:#f0f0f0; margin:0 0 0.1rem 0; letter-spacing:0.05em; text-transform:uppercase;">Umpire Report Card</h2>
+      <div style="font-size:0.72rem; color:#555;">Local CSV games only &nbsp;·&nbsp; Zone: 17 in plate ± ball radius · 21.06–40.53 in height ± ball radius</div>
+    </div>
+    <div class="field" style="margin:0; min-width:220px; flex:1; max-width:320px;">
+      <label>Game</label>
+      <select id="ump-game" onchange="loadUmpireReport()"><option value="">— select game —</option></select>
+    </div>
+    <div id="ump-loading" style="color:#666; font-size:0.83rem; display:none; padding-bottom:0.3rem;">Loading…</div>
+  </div>
+
+  <div id="ump-empty" style="color:#555; text-align:center; padding:3rem 0;">Select a game above to view the umpire report.</div>
+
+  <div id="ump-summary" style="display:none;">
+    <!-- Stat row -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(130px, 1fr)); gap:0.7rem; margin-bottom:1.4rem;">
+      <div class="ump-stat-card">
+        <div class="ump-stat-val" id="ump-accuracy">—</div>
+        <div class="ump-stat-lbl">Overall Accuracy</div>
+      </div>
+      <div class="ump-stat-card">
+        <div class="ump-stat-val" id="ump-total">—</div>
+        <div class="ump-stat-lbl">Called Pitches</div>
+      </div>
+      <div class="ump-stat-card ump-blue">
+        <div class="ump-stat-val" id="ump-missed-strikes">—</div>
+        <div class="ump-stat-lbl">Missed Strikes</div>
+      </div>
+      <div class="ump-stat-card ump-orange">
+        <div class="ump-stat-val" id="ump-missed-balls">—</div>
+        <div class="ump-stat-lbl">Missed Balls</div>
+      </div>
+      <div class="ump-stat-card">
+        <div class="ump-stat-val" id="ump-net">—</div>
+        <div class="ump-stat-lbl">Net vs MAC</div>
+      </div>
+      <div class="ump-stat-card">
+        <div class="ump-stat-val" id="ump-run-impact">—</div>
+        <div class="ump-stat-lbl">Run Impact vs MAC</div>
+      </div>
+    </div>
+
+    <!-- Zone plot + legend side by side -->
+    <div style="display:flex; gap:1.4rem; flex-wrap:wrap; align-items:flex-start; margin-bottom:1.4rem;">
+      <div>
+        <div class="ump-section-label">Pitch Location (Catcher View)</div>
+        <svg id="ump-zone" width="300" height="370" style="background:#0d0d0d; border-radius:8px; border:1px solid #1e1e1e; display:block;"></svg>
+      </div>
+      <div style="flex:1; min-width:200px; display:flex; flex-direction:column; gap:0.8rem;">
+        <!-- Favoring -->
+        <div>
+          <div class="ump-section-label">Calls Benefiting</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem;">
+            <div class="ump-stat-card">
+              <div class="ump-stat-val" id="ump-fav-mac" style="color:#4CAF50;">—</div>
+              <div class="ump-stat-lbl">Macon Bacon</div>
+            </div>
+            <div class="ump-stat-card">
+              <div class="ump-stat-val" id="ump-fav-opp" style="color:#BE1E2D;">—</div>
+              <div class="ump-stat-lbl">Opponent</div>
+            </div>
+          </div>
+        </div>
+        <!-- Legend -->
+        <div>
+          <div class="ump-section-label">Legend</div>
+          <div style="background:#111; border:1px solid #1e1e1e; border-radius:8px; padding:0.9rem; display:flex; flex-direction:column; gap:0.55rem;">
+            <div style="display:flex; align-items:center; gap:0.55rem; font-size:0.8rem; color:#bbb;">
+              <svg width="18" height="18" style="flex-shrink:0"><circle cx="9" cy="9" r="7" fill="#4A90D9" opacity="0.85"/></svg>
+              Missed Strike — in zone, called ball
+            </div>
+            <div style="display:flex; align-items:center; gap:0.55rem; font-size:0.8rem; color:#bbb;">
+              <svg width="18" height="18" style="flex-shrink:0"><circle cx="9" cy="9" r="7" fill="#E8913A" opacity="0.85"/></svg>
+              Missed Ball — out of zone, called strike
+            </div>
+            <div style="height:1px; background:#1e1e1e; margin:0.1rem 0;"></div>
+            <div style="display:flex; align-items:center; gap:0.55rem; font-size:0.8rem; color:#bbb;">
+              <svg width="18" height="18" style="flex-shrink:0"><circle cx="9" cy="9" r="7" fill="none" stroke="#666" stroke-width="2"/></svg>
+              Circle = favors MAC Bacon
+            </div>
+            <div style="display:flex; align-items:center; gap:0.55rem; font-size:0.8rem; color:#bbb;">
+              <svg width="18" height="18" style="flex-shrink:0"><polygon points="9,2 17,17 1,17" fill="none" stroke="#666" stroke-width="2"/></svg>
+              Triangle = favors opponent
+            </div>
+            <div style="height:1px; background:#1e1e1e; margin:0.1rem 0;"></div>
+            <div style="display:flex; align-items:center; gap:0.55rem; font-size:0.8rem; color:#BE1E2D;">
+              <span style="font-size:0.95rem;">★</span> At-bat changing miss (2-strike or 3-ball count)
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Missed calls table -->
+    <div class="ump-section-label">All Missed Calls</div>
+    <div style="overflow-x:auto;">
+      <table id="ump-table" style="width:100%; border-collapse:collapse; font-size:0.81rem; color:#ccc;">
+        <thead>
+          <tr style="border-bottom:1px solid #2a2a2a; color:#555; text-align:left; font-size:0.68rem; text-transform:uppercase; letter-spacing:0.06em;">
+            <th style="padding:0.4rem 0.6rem;">Inn</th>
+            <th style="padding:0.4rem 0.6rem;">Count</th>
+            <th style="padding:0.4rem 0.6rem;">Pitcher</th>
+            <th style="padding:0.4rem 0.6rem;">Batter</th>
+            <th style="padding:0.4rem 0.6rem;">Pitch</th>
+            <th style="padding:0.4rem 0.6rem;">Location</th>
+            <th style="padding:0.4rem 0.6rem;">Called</th>
+            <th style="padding:0.4rem 0.6rem;">Should Be</th>
+            <th style="padding:0.4rem 0.6rem;">Favors</th>
+            <th style="padding:0.4rem 0.6rem;">Run Val</th>
+          </tr>
+        </thead>
+        <tbody id="ump-tbody"></tbody>
+      </table>
+    </div>
   </div>
 </div>
 
 <div class="footer">Macon Bacon Baseball &nbsp;·&nbsp; 2026</div>
 
 <script>
+  function fmtIP(ip) {
+    const full = Math.floor(ip);
+    const outs = Math.round((ip - full) * 3);
+    return `${full}.${outs}`;
+  }
+
+  // ── Calendar factory ──────────────────────────────────────────────────────
+  function makeCalendar(containerId, opts) {
+    const rangeMode     = opts.rangeMode     || false;
+    const showSeasonBtn = opts.showSeasonBtn !== false;
+    const onChange      = opts.onChange      || function() {};
+    const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+    const DAYS   = ['Su','Mo','Tu','We','Th','Fr','Sa'];
+    let _g = {}, _months = [], _yr = null, _mo = null;
+    let _selDate = null, _curId = null, _selA = null, _selB = null;
+
+    function _pd(g) {
+      const m = (g.id||'').match(/^(\d{4})(\d{2})(\d{2})/); if (m) return m[1]+m[2]+m[3];
+      const lm = (g.label||'').match(/(\d{4})-(\d{2})-(\d{2})/); if (lm) return lm[1]+lm[2]+lm[3];
+      return null;
+    }
+    function _range() {
+      if (!_selA) return [null,null];
+      if (!_selB) return [_selA,_selA];
+      return _selA<_selB ? [_selA,_selB] : [_selB,_selA];
+    }
+    function _render() {
+      const mIdx = _months.findIndex(m=>m.year===_yr&&m.month===_mo);
+      const first = new Date(_yr,_mo,1), daysIn = new Date(_yr,_mo+1,0).getDate();
+      const [rs,re] = _range(), cid = containerId;
+      let h = `<div class="cal-header">
+        <button class="cal-nav" onclick="window.__cals['${cid}'].nav(-1)" ${mIdx>0?'':'disabled'}>‹</button>
+        <span class="cal-title">${MONTHS[_mo]} ${_yr}</span>
+        <button class="cal-nav" onclick="window.__cals['${cid}'].nav(1)" ${mIdx<_months.length-1?'':'disabled'}>›</button>
+      </div><div class="cal-grid">`;
+      DAYS.forEach(d=>{h+=`<div class="cal-dow">${d}</div>`;});
+      for (let i=0;i<first.getDay();i++) h+='<div class="cal-cell"></div>';
+      for (let d=1;d<=daysIn;d++) {
+        const mm=String(_mo+1).padStart(2,'0'),dd2=String(d).padStart(2,'0'),dk=`${_yr}${mm}${dd2}`;
+        const active=!!_g[dk];
+        let cls='';
+        if (rangeMode&&rs) { if(dk===rs||dk===re) cls=' cal-selected'; else if(dk>rs&&dk<re) cls=active?' cal-range':' cal-range-empty'; }
+        else if (!rangeMode&&dk===_selDate) cls=' cal-selected';
+        h += active
+          ? `<div class="cal-cell cal-active${cls}" onclick="window.__cals['${cid}'].dayClick('${dk}')">${d}</div>`
+          : `<div class="cal-cell${cls}">${d}</div>`;
+      }
+      h += '</div>';
+      if (!rangeMode&&_selDate&&_g[_selDate]&&_g[_selDate].length>1) {
+        h+='<div class="cal-subsel">';
+        _g[_selDate].forEach((g,i)=>{h+=`<button class="cal-subsel-btn${g.id===_curId?' active':''}" onclick="window.__cals['${cid}'].pick('${g.id}')">Game ${i+1}</button>`;});
+        h+='</div>';
+      }
+      if (showSeasonBtn) {
+        const isAll = rangeMode?!_selA:!_selDate;
+        h+=`<button class="cal-season-btn${isAll?' cal-season-active':''}" onclick="window.__cals['${cid}'].pickSeason()">Season Long (all games)</button>`;
+      }
+      document.getElementById(containerId).innerHTML = h;
+    }
+    function build(list,preserve) {
+      _g={}; _selDate=null; _curId=null; _selA=null; _selB=null;
+      list.forEach(g=>{if(g.id==='season')return;const dk=_pd(g);if(!dk)return;if(!_g[dk])_g[dk]=[];_g[dk].push(g);});
+      const ms=new Set(Object.keys(_g).map(dk=>dk.slice(0,6)));
+      _months=[...[...ms].sort()].map(ym=>({year:+ym.slice(0,4),month:+ym.slice(4,6)-1}));
+      if(!_months.length){document.getElementById(containerId).innerHTML='<div class="cal-loading">No games found.</div>';return;}
+      const last=_months[_months.length-1];_yr=last.year;_mo=last.month;
+      if(preserve&&preserve!=='season'){const pk=_pd({id:preserve,label:''});if(pk&&_g[pk]){_selDate=pk;_curId=preserve;_yr=+pk.slice(0,4);_mo=+pk.slice(4,6)-1;}}
+      _render();
+    }
+    function nav(dir){const idx=_months.findIndex(m=>m.year===_yr&&m.month===_mo),next=_months[idx+dir];if(!next)return;_yr=next.year;_mo=next.month;_render();}
+    function dayClick(dk){
+      if(rangeMode){
+        if(!_selA||(_selA&&_selB)){_selA=dk;_selB=null;}else if(dk===_selA){_selA=null;}else{_selB=dk;}
+        _render();
+        if(!_selA){onChange(null);return;}
+        const[s,e]=_range();
+        const ids=Object.keys(_g).filter(d=>d>=s&&d<=e).sort().flatMap(d=>_g[d].map(g=>g.id));
+        onChange(ids.length?ids:null);
+      } else {
+        _selDate=dk;const gs=_g[dk]||[];if(gs.length===1)pick(gs[0].id);else _render();
+      }
+    }
+    function pick(id){_curId=id;_render();onChange([id]);}
+    function pickSeason(){_selDate=null;_curId=null;_selA=null;_selB=null;_render();onChange(null);}
+    function selectLast(){const dates=Object.keys(_g).sort();if(!dates.length)return;const dk=dates[dates.length-1];_selDate=dk;const gs=_g[dk]||[];if(gs.length===1)pick(gs[0].id);else _render();}
+    function reset(){const el=document.getElementById(containerId);if(el)el.innerHTML='';_g={};_months=[];_selDate=null;_curId=null;_selA=null;_selB=null;}
+    window.__cals=window.__cals||{};window.__cals[containerId]={nav,dayClick,pick,pickSeason};
+    return {build,reset,pickSeason,selectLast};
+  }
+
   // ── State ─────────────────────────────────────────────────────────────────
   let lbType   = 'hitter';
   let lbData   = [];
   let sortCol  = null;
   let sortAsc  = false;
   let teamsMap = {};   // code → name
+
+  // per-tab calendar state
+  let lbSelectedGames = null;    // null = season long; array of gameIds = range
+  let expSelectedGames = null;   // null = season long; array = specific games
+  let rcSelectedGames  = null;   // null = none; array = selected games
+
+  const lbCal  = makeCalendar('lb-calendar',  { rangeMode:true, showSeasonBtn:true,  onChange(ids){ lbSelectedGames=ids; loadLeaderboard(); } });
+  const expCal = makeCalendar('exp-calendar', { rangeMode:true, showSeasonBtn:true,  onChange(ids){ expSelectedGames=ids; loadPitchLog(); } });
+  const rcCal  = makeCalendar('rc-calendar',  { rangeMode:true, showSeasonBtn:false, onChange(ids){ rcSelectedGames=ids; if(ids&&ids.length) loadMovement(); } });
+  let reportSelectedGames = null;   // null = season long; array = specific game IDs for range
+  const reportsCal = makeCalendar('game-calendar', { rangeMode:true, showSeasonBtn:true, onChange(ids){
+    reportSelectedGames = ids;
+    const gameEl = document.getElementById('game');
+    if (!ids) { gameEl.value = 'season'; }
+    else if (ids.length === 1) { gameEl.value = ids[0]; }
+    else { gameEl.value = 'season'; }
+    onGame();
+  }});
 
   const HITTER_COLS = [
     { key:'name',      label:'Player',  fmt: v => v },
@@ -374,6 +700,8 @@
     { key:'chase_pct', label:'Chase%',  fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
     { key:'whiff_pct', label:'Whiff%',  fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
     { key:'pull_pct',  label:'Pull%',   fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
+    { key:'avg_dist',  label:'Avg Dist',fmt: v => v != null ? v.toFixed(0)+' ft' : '-' },
+    { key:'max_dist',  label:'Max Dist',fmt: v => v != null ? v.toFixed(0)+' ft' : '-' },
   ];
 
   const PITCHER_COLS = [
@@ -390,7 +718,9 @@
     { key:'zone_pct',   label:'Zone%',      fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
     { key:'stuff_plus', label:'Stuff+',     fmt: v => v != null ? v.toFixed(1) : '-' },
     { key:'era',        label:'ERA',        fmt: v => v != null ? v.toFixed(2) : '-' },
+    { key:'xera',       label:'xERA',       fmt: v => v != null ? v.toFixed(2) : '-' },
     { key:'whip',       label:'WHIP',       fmt: v => v != null ? v.toFixed(2) : '-' },
+    { key:'hbp',        label:'HBP',        fmt: v => v ?? '-' },
     { key:'k_pct',      label:'K%',         fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
     { key:'bb_pct',     label:'BB%',        fmt: v => v != null ? v.toFixed(1)+'%' : '-' },
   ];
@@ -408,7 +738,6 @@
       document.getElementById('tabs').style.display = 'flex';
       if (isRefresh) { document.getElementById('team').innerHTML = '<option value="">— select team —</option>'; reset('type'); }
       initTeams();
-      initLbGames();
     }).catch(() => setTimeout(() => poll(isRefresh), 2000));
   }
 
@@ -416,38 +745,53 @@
     fetch('/api/teams').then(r => r.json()).then(teams => {
       const sel      = document.getElementById('team');
       const lbSel    = document.getElementById('lb-team');
-      const availSel = document.getElementById('avail-team');
       const expSel   = document.getElementById('exp-team');
+      const simSel   = document.getElementById('sim-team');
+      const rcSel    = document.getElementById('rc-team');
       teams.forEach(t => {
         sel.add(new Option(t.name, t.code));
         lbSel.add(new Option(t.name, t.code));
-        availSel.add(new Option(t.name, t.code));
         expSel.add(new Option(t.name, t.code));
+        simSel.add(new Option(t.name, t.code));
+        rcSel.add(new Option(t.name, t.code));
         teamsMap[t.code] = t.name;
       });
       const mac = teams.find(t => t.code === 'MAC_BAC');
-      if (mac) { lbSel.value = 'MAC_BAC'; loadLeaderboard(); }
+      if (mac) {
+        lbSel.value = 'MAC_BAC'; onLbTeam();
+        rcSel.add(new Option(mac.name, mac.code));
+        rcSel.value = mac.code;
+        onRcTeam();
+      }
     });
   }
 
-  function initLbGames() {
-    fetch('/api/leaderboard/games').then(r => r.json()).then(games => {
-      const sel = document.getElementById('lb-game');
-      sel.innerHTML = '';
-      games.forEach(g => sel.add(new Option(g.label, g.id)));
+  function initLbGames(team) {
+    const url = '/api/leaderboard/games' + (team ? `?team=${enc(team)}` : '');
+    fetch(url).then(r => r.json()).then(games => {
+      lbCal.build(games.filter(g => g.id !== ''));
     });
+  }
+
+  function onLbTeam() {
+    lbSelectedGames = null;
+    initLbGames(document.getElementById('lb-team').value);
+    loadLeaderboard();
   }
 
   // ── Tab switching ─────────────────────────────────────────────────────────
-  const TAB_NAMES = ['reports', 'leaderboard', 'availability', 'explore'];
+  const TAB_NAMES = ['reports', 'leaderboard', 'explore', 'simulator', 'reclassify', 'umpire'];
   function switchTab(tab) {
     document.querySelectorAll('.tab').forEach((el, i) => {
       el.classList.toggle('active', TAB_NAMES[i] === tab);
     });
     document.getElementById('reports-card').style.display      = tab === 'reports'      ? '' : 'none';
     document.getElementById('leaderboard-card').style.display  = tab === 'leaderboard'  ? '' : 'none';
-    document.getElementById('availability-card').style.display = tab === 'availability' ? '' : 'none';
     document.getElementById('explore-card').style.display      = tab === 'explore'      ? '' : 'none';
+    document.getElementById('simulator-card').style.display    = tab === 'simulator'    ? '' : 'none';
+    document.getElementById('reclassify-card').style.display   = tab === 'reclassify'   ? '' : 'none';
+    document.getElementById('umpire-card').style.display       = tab === 'umpire'       ? '' : 'none';
+    if (tab === 'umpire' && !_umpireInited) { _umpireInited = true; initUmpireGames(); }
   }
 
   // ── Reports logic ─────────────────────────────────────────────────────────
@@ -455,10 +799,13 @@
   function onType() {
     reset('game');
     const type = document.getElementById('rtype').value, team = document.getElementById('team').value;
+    document.getElementById('extra-cols-section').style.display = type === 'pitcher' ? 'block' : 'none';
+    document.getElementById('splits-option').style.display      = type === 'pitcher' ? 'block' : 'none';
+    if (type === 'pitcher') initExtraCols();
     if (!type) return;
-    if (type === 'team') {
+    if (type === 'team' || type === 'team_hitting') {
       document.getElementById('pfield').style.display = 'none';
-      loadGames(team, '', type);
+      loadGames(team, '', type === 'team_hitting' ? 'team' : type);
     } else {
       document.getElementById('pfield').style.display = 'block';
       loadGames(team, '', type);
@@ -469,7 +816,7 @@
     const type = document.getElementById('rtype').value;
     const game = document.getElementById('game').value;
     const team = document.getElementById('team').value;
-    if (type === 'team') { checkBtn(); return; }
+    if (type === 'team' || type === 'team_hitting') { checkBtn(); return; }
     const prevPlayer = document.getElementById('player').value;
     loadPlayers(team, type, game, prevPlayer);
     checkBtn();
@@ -478,7 +825,7 @@
     const type   = document.getElementById('rtype').value;
     const player = document.getElementById('player').value;
     const team   = document.getElementById('team').value;
-    if (type === 'team') { checkBtn(); return; }
+    if (type === 'team' || type === 'team_hitting') { checkBtn(); return; }
     const prevGame = document.getElementById('game').value;
     loadGames(team, player, type, prevGame);
     checkBtn();
@@ -496,24 +843,63 @@
     });
   }
   function loadGames(team, player, type, preserve) {
-    const sel = document.getElementById('game'); sel.innerHTML = '<option value="">Loading…</option>'; sel.disabled = true;
+    const sel = document.getElementById('game');
+    sel.innerHTML = '<option value="">— select game —</option>';
+    sel.disabled = true;
+    resetCalendar();
+    document.getElementById('game-cal-loading').style.display = '';
     let url = `/api/games?team=${enc(team)}&type=${type}`;
     if (player) url += `&player=${enc(player)}`;
     fetch(url).then(r => r.json()).then(list => {
+      document.getElementById('game-cal-loading').style.display = 'none';
       sel.innerHTML = '<option value="">— select game —</option>';
       list.forEach(g => sel.add(new Option(g.label, g.id)));
       if (preserve && list.find(g => g.id === preserve)) sel.value = preserve;
       sel.disabled = false;
+      document.getElementById('game-calendar').style.display = '';
+      reportsCal.build(list, preserve);
       checkBtn();
     });
   }
+  // ── Column selector (pitcher reports only) ────────────────────────────────
+  let _colDefs = [];
+  function initExtraCols() {
+    if (_colDefs.length) return;
+    fetch('/api/extra_cols').then(r => r.json()).then(defs => {
+      _colDefs = defs;
+      const grid = document.getElementById('extra-cols-grid');
+      const groups = {};
+      defs.forEach(d => { (groups[d.group] = groups[d.group] || []).push(d); });
+      let html = '';
+      for (const [grp, cols] of Object.entries(groups)) {
+        html += `<div style="grid-column:1/-1;font-size:0.65rem;color:#888;text-transform:uppercase;letter-spacing:0.08em;margin-top:0.5rem;padding-top:0.4rem;border-top:1px solid #222;">${grp}</div>`;
+        cols.forEach(d => {
+          const checked = d.default ? 'checked' : '';
+          const badge   = d.default ? '' : `<span style="font-size:0.6rem;color:#BE1E2D;margin-left:2px;">+</span>`;
+          html += `<label style="display:flex;align-items:center;gap:0.4rem;font-size:0.78rem;color:#ccc;cursor:pointer;">
+            <input type="checkbox" data-col="${d.id}" ${checked} style="accent-color:#BE1E2D;width:13px;height:13px;">
+            ${d.label}${badge}</label>`;
+        });
+      }
+      grid.innerHTML = html;
+    });
+  }
+  function getSelectedCols() {
+    return [...document.querySelectorAll('#extra-cols-grid input[type=checkbox]:checked')]
+      .map(cb => cb.dataset.col);
+  }
+
   function generate() {
     const team = document.getElementById('team').value, type = document.getElementById('rtype').value,
           player = document.getElementById('player').value, game = document.getElementById('game').value;
+    const extra_cols  = type === 'pitcher' ? getSelectedCols() : null;
+    const show_splits    = type === 'pitcher' && document.getElementById('chk-splits').checked;
+    const show_heatmaps  = type === 'pitcher' && document.getElementById('chk-heatmaps').checked;
+    const games = (reportSelectedGames && reportSelectedGames.length) ? reportSelectedGames : null;
     setStatus('Generating report…', 'info');
     document.getElementById('genbtn').disabled = true;
     document.getElementById('bar').classList.remove('hidden');
-    fetch('/api/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({team,type,player,game}) })
+    fetch('/api/generate', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({team,type,player,game,extra_cols,show_splits,show_heatmaps,games}) })
       .then(r => { if (!r.ok) return r.json().then(e => { throw new Error(e.error||'Failed'); }); return r.blob(); })
       .then(blob => { window.open(URL.createObjectURL(blob), '_blank'); setStatus('Report opened in new tab.', 'ok'); })
       .catch(e => setStatus('Error: '+e.message, 'err'))
@@ -535,7 +921,7 @@
       document.getElementById('rtype').disabled = true; document.getElementById('rtype').value = '';
       document.getElementById('pfield').style.display = 'none';
     }
-    if (from <= 1) { const g = document.getElementById('game'); g.innerHTML = '<option value="">— select game —</option>'; g.disabled = true; }
+    if (from <= 1) { const g = document.getElementById('game'); g.innerHTML = '<option value="">— select game —</option>'; g.disabled = true; resetCalendar(); }
     const p = document.getElementById('player'); p.innerHTML = '<option value="">— select player —</option>'; p.disabled = true;
     document.getElementById('genbtn').disabled = true; setStatus('');
   }
@@ -543,9 +929,18 @@
     const type   = document.getElementById('rtype').value;
     const game   = document.getElementById('game').value;
     const player = document.getElementById('player').value;
-    document.getElementById('genbtn').disabled = !(type && game && (type === 'team' || player));
+    const noPlayerNeeded = type === 'team' || type === 'team_hitting';
+    document.getElementById('genbtn').disabled = !(type && game && (noPlayerNeeded || player));
   }
   function setStatus(msg, cls='') { const el = document.getElementById('status'); el.textContent = msg; el.className = 'status '+cls; }
+
+  function resetCalendar() {
+    const calDiv = document.getElementById('game-calendar');
+    calDiv.style.display = 'none';
+    reportsCal.reset();
+    reportSelectedGames = null;
+    document.getElementById('game-cal-loading').style.display = 'none';
+  }
 
   // ── Leaderboard logic ─────────────────────────────────────────────────────
   function setLbType(type) {
@@ -558,17 +953,12 @@
 
   function loadLeaderboard() {
     const team = document.getElementById('lb-team').value;
-    const game = document.getElementById('lb-game').value;
     document.getElementById('lb-empty').textContent = 'Loading…';
     document.getElementById('lb-empty').style.display = 'block';
     document.getElementById('lb-table').style.display = 'none';
-
-    fetch(`/api/leaderboard?type=${lbType}&team=${enc(team)}&game=${enc(game)}`)
-      .then(r => r.json())
-      .then(data => {
-        lbData = data;
-        renderLeaderboard();
-      });
+    let url = `/api/leaderboard?type=${lbType}&team=${enc(team)}`;
+    if (lbSelectedGames && lbSelectedGames.length) url += `&games=${enc(lbSelectedGames.join(','))}`;
+    fetch(url).then(r => r.json()).then(data => { lbData = data; renderLeaderboard(); });
   }
 
   function renderLeaderboard() {
@@ -620,60 +1010,6 @@
     renderLeaderboard();
   }
 
-  // ── Availability logic ────────────────────────────────────────────────────
-  let availHighlight = null;
-  let availData      = null;
-
-  function loadAvailability() {
-    const team = document.getElementById('avail-team').value;
-    const wrap = document.getElementById('avail-wrap');
-    availHighlight = null;
-    availData = null;
-    if (!team) { wrap.innerHTML = '<div class="lb-empty">Select a team to view pitcher availability.</div>'; return; }
-    wrap.innerHTML = '<div class="lb-empty">Loading…</div>';
-    fetch(`/api/pitcher_availability?team=${enc(team)}`)
-      .then(r => r.json())
-      .then(data => { availData = data; renderAvailability(); });
-  }
-
-  function renderAvailability() {
-    const wrap = document.getElementById('avail-wrap');
-    const data = availData;
-    if (!data || !data.pitchers.length) {
-      wrap.innerHTML = '<div class="lb-empty">No data for this team.</div>';
-      return;
-    }
-    const games = data.games;
-    let html = '<table><thead><tr><th>Pitcher</th>';
-    games.forEach((g, i) => {
-      const hi = availHighlight === i ? ' col-highlight' : '';
-      html += `<th class="${hi}" onclick="toggleAvailCol(${i})">${g.label}</th>`;
-    });
-    html += '<th>Days Rest</th></tr></thead><tbody>';
-    data.pitchers.forEach(p => {
-      html += '<tr><td>' + p.name + '</td>';
-      games.forEach((g, i) => {
-        const o  = p.outings[g.id];
-        const hi = availHighlight === i ? ' col-highlight' : '';
-        if (o) {
-          html += `<td class="avail-cell-used${hi}">${o.pitches}p&nbsp;/&nbsp;${o.ip.toFixed(1)}&nbsp;IP</td>`;
-        } else {
-          html += `<td class="${hi}">—</td>`;
-        }
-      });
-      const dr = p.days_rest;
-      const restCls  = dr == null ? '' : dr >= 3 ? 'rest-green' : dr === 2 ? 'rest-yellow' : 'rest-red';
-      const drLabel  = dr == null ? '—' : dr === 0 ? 'Today' : dr === 1 ? '1 day' : `${dr} days`;
-      html += `<td class="${restCls}">${drLabel}</td></tr>`;
-    });
-    html += '</tbody></table>';
-    wrap.innerHTML = html;
-  }
-
-  function toggleAvailCol(idx) {
-    availHighlight = availHighlight === idx ? null : idx;
-    renderAvailability();
-  }
 
   // ── Explore logic ─────────────────────────────────────────────────────────
   let expData    = [];      // all pitches for current pitcher
@@ -685,6 +1021,7 @@
     { key:'Pitch Type',  label:'Pitch Type' },
     { key:'Velo',        label:'Velo' },
     { key:'Spin',        label:'Spin' },
+    { key:'Spin Eff',    label:'Spin Eff%' },
     { key:'IVB',         label:'IVB' },
     { key:'HB',          label:'HB' },
     { key:'Rel Ht',      label:'Rel Ht' },
@@ -705,63 +1042,51 @@
     const pSel = document.getElementById('exp-player');
     pSel.innerHTML = '<option value="">— select pitcher —</option>';
     pSel.disabled = true;
-    document.getElementById('exp-game').innerHTML = '<option value="season">Season Long (all games)</option>';
-    document.getElementById('exp-game').disabled = true;
-    document.getElementById('exp-pitch').innerHTML = '<option value="">All Pitches</option>';
-    document.getElementById('exp-pitch').disabled = true;
+    expCal.reset();
+    document.getElementById('exp-calendar').style.display = 'none';
+    document.getElementById('exp-cal-loading').style.display = 'none';
+    expSelectedGames = null;
     expData = [];
     document.getElementById('explore-wrap').innerHTML = '<div class="exp-empty">Select a team and pitcher to explore pitch data.</div>';
     if (!team) return;
     fetch(`/api/players?type=pitcher&team=${enc(team)}`)
       .then(r => r.json())
-      .then(players => {
-        players.forEach(p => pSel.add(new Option(p, p)));
-        pSel.disabled = false;
-      });
+      .then(players => { players.forEach(p => pSel.add(new Option(p, p))); pSel.disabled = false; });
   }
 
   function onExpPlayer() {
     const team   = document.getElementById('exp-team').value;
     const player = document.getElementById('exp-player').value;
-    const gSel   = document.getElementById('exp-game');
-    gSel.innerHTML = '<option value="season">Season Long (all games)</option>';
-    gSel.disabled = true;
-    document.getElementById('exp-pitch').innerHTML = '<option value="">All Pitches</option>';
-    document.getElementById('exp-pitch').disabled = true;
+    expCal.reset();
+    document.getElementById('exp-calendar').style.display = 'none';
+    expSelectedGames = null;
     expData = [];
     document.getElementById('explore-wrap').innerHTML = '<div class="exp-empty">Loading…</div>';
     if (!player) return;
+    document.getElementById('exp-cal-loading').style.display = '';
     fetch(`/api/games?type=pitcher&team=${enc(team)}&player=${enc(player)}`)
       .then(r => r.json())
       .then(games => {
-        // games comes back with season-long at the end; rebuild with it first
-        const season = games.find(g => g.id === 'season');
-        const rest   = games.filter(g => g.id !== 'season');
-        gSel.innerHTML = '';
-        if (season) gSel.add(new Option(season.label, season.id));
-        rest.forEach(g => gSel.add(new Option(g.label, g.id)));
-        gSel.disabled = false;
-        loadPitchLog();
+        document.getElementById('exp-cal-loading').style.display = 'none';
+        document.getElementById('exp-calendar').style.display = '';
+        expCal.build(games);
+        expCal.pickSeason();
       });
   }
 
   function loadPitchLog() {
     const team   = document.getElementById('exp-team').value;
     const player = document.getElementById('exp-player').value;
-    const game   = document.getElementById('exp-game').value;
-    const pitchSel = document.getElementById('exp-pitch');
-    pitchSel.innerHTML = '<option value="">All Pitches</option>';
-    pitchSel.disabled = true;
     expData = [];
     if (!player) return;
     document.getElementById('explore-wrap').innerHTML = '<div class="exp-empty">Loading…</div>';
-    fetch(`/api/pitch_log?team=${enc(team)}&player=${enc(player)}&game=${enc(game)}`)
+    let plUrl = `/api/pitch_log?team=${enc(team)}&player=${enc(player)}`;
+    if (expSelectedGames && expSelectedGames.length) plUrl += `&games=${enc(expSelectedGames.join(','))}`;
+    else plUrl += `&game=season`;
+    fetch(plUrl)
       .then(r => r.json())
       .then(data => {
         expData = data;
-        const types = [...new Set(data.map(d => d['Pitch Type']).filter(Boolean))].sort();
-        types.forEach(t => pitchSel.add(new Option(t, t)));
-        pitchSel.disabled = false;
         expSortCol = null;
         renderPitchLog();
       });
@@ -810,8 +1135,298 @@
     else { expSortCol = key; expSortAsc = false; }
     renderPitchLog();
   }
-
   function enc(s) { return encodeURIComponent(s); }
+
+  // ── Simulator tab ──────────────────────────────────────────────────────────
+  function onSimTeam() {
+    const team = document.getElementById('sim-team').value;
+    const pf   = document.getElementById('sim-pitcher-field');
+    if (!team) { pf.style.display = 'none'; return; }
+    fetch(`/api/players?team=${enc(team)}&type=pitcher`)
+      .then(r => r.json())
+      .then(list => {
+        const sel = document.getElementById('sim-pitcher');
+        sel.innerHTML = '<option value="">— no pre-load —</option>';
+        list.forEach(p => sel.add(new Option(p, p)));
+        pf.style.display = 'block';
+      });
+  }
+  function launchSimulator() {
+    const team    = document.getElementById('sim-team').value;
+    const pitcher = document.getElementById('sim-pitcher').value;
+    const qs = [];
+    if (team)    qs.push(`team=${enc(team)}`);
+    if (pitcher) qs.push(`pitcher=${enc(pitcher)}`);
+    window.open('/simulator' + (qs.length ? '?' + qs.join('&') : ''), '_blank');
+  }
+
+  // ── Reclassify tab ───────────────────────────────────────────────────────────
+  let rcSelected = [];
+
+  const PT_COLORS = {
+    'Four-Seam': '#e63946', 'Sinker': '#ff6b35', 'Cutter': '#f4a261',
+    'Slider': '#a8dadc', 'Slurve': '#3D7EAA', 'Curveball': '#4393f5', 'Changeup': '#4CAF50',
+    'Splitter': '#b07fe8', 'Unknown': '#888',
+  };
+  function ptColor(t) { return PT_COLORS[t] || '#aaa'; }
+
+  function onRcTeam() {
+    const team = document.getElementById('rc-team').value;
+    if (!team) return;
+    fetch(`/api/players?team=${enc(team)}&type=pitcher`)
+      .then(r => r.json())
+      .then(list => {
+        const sel = document.getElementById('rc-pitcher');
+        sel.innerHTML = '<option value="">— select pitcher —</option>';
+        list.forEach(p => sel.add(new Option(p, p)));
+      });
+  }
+
+  function onRcPitcher() {
+    const team    = document.getElementById('rc-team').value;
+    const pitcher = document.getElementById('rc-pitcher').value;
+    const gf      = document.getElementById('rc-game-field');
+    gf.style.display = 'none';
+    rcCal.reset();
+    rcSelectedGames = null;
+    rcSelected = []; updateRcSelection();
+    if (!pitcher) return;
+    fetch(`/api/games?team=${enc(team)}&player=${enc(pitcher)}&type=pitcher`)
+      .then(r => r.json())
+      .then(games => {
+        rcCal.build(games.filter(g => g.id !== 'season'));
+        gf.style.display = '';
+        rcCal.selectLast();
+      });
+  }
+
+  function loadMovement() {
+    const team    = document.getElementById('rc-team').value;
+    const pitcher = document.getElementById('rc-pitcher').value;
+    const games = rcSelectedGames;
+    if (!pitcher || !games || !games.length) return;
+    rcSelected = []; updateRcSelection();
+    document.getElementById('rc-chart').innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#555;font-size:0.85rem;">Loading…</div>';
+
+    // Populate reassign pitcher dropdown from the first selected game
+    const pitcherSel = document.getElementById('rc-new-pitcher');
+    pitcherSel.innerHTML = '<option value="">— reassign pitcher —</option>';
+    if (games.length === 1 && games[0] !== 'season') {
+      fetch(`/api/game_pitchers?game=${enc(games[0])}&team=${enc(team)}`)
+        .then(r => r.json())
+        .then(list => { list.filter(p => p !== pitcher).forEach(p => pitcherSel.add(new Option(p, p))); });
+    }
+
+    fetch(`/api/movement?team=${enc(team)}&player=${enc(pitcher)}&games=${enc(games.join(','))}`)
+      .then(r => r.json())
+      .then(data => drawMovementChart(data));
+  }
+
+  function drawMovementChart(data) {
+    const types = [...new Set(data.map(d => d.type))].sort();
+    const traces = types.map(t => {
+      const pts = data.filter(d => d.type === t);
+      return {
+        type: 'scatter', mode: 'markers',
+        name: `${t} (${pts.length})`,
+        x: pts.map(d => d.hb),
+        y: pts.map(d => d.ivb),
+        customdata: pts.map(d => d.id),
+        text: pts.map(d => `${d.type}<br>HB: ${d.hb}"  IVB: ${d.ivb}"<br>Velo: ${d.velo != null ? d.velo + ' mph' : '—'}  Spin: ${d.spin != null ? d.spin + ' rpm' : '—'}<br>${d.result || ''}`),
+        hovertemplate: '%{text}<extra></extra>',
+        marker: { color: ptColor(t), size: 9, opacity: 0.88, line: { color: 'rgba(0,0,0,0.35)', width: 0.5 } },
+        selected:   { marker: { opacity: 1.0, size: 11 } },
+        unselected: { marker: { opacity: 0.2 } },
+      };
+    });
+
+    const layout = {
+      paper_bgcolor: '#111', plot_bgcolor: '#111',
+      font: { color: '#bbb', family: 'Inter, sans-serif', size: 11 },
+      xaxis: { title: { text: 'Horizontal Break (in)', font: { size: 11 } }, zeroline: true, zerolinecolor: '#444', zerolinewidth: 1, gridcolor: '#1e1e1e', color: '#888' },
+      yaxis: { title: { text: 'Induced Vertical Break (in)', font: { size: 11 } }, zeroline: true, zerolinecolor: '#444', zerolinewidth: 1, gridcolor: '#1e1e1e', color: '#888' },
+      legend: { bgcolor: 'rgba(0,0,0,0)', bordercolor: '#333', font: { color: '#bbb' } },
+      margin: { l: 60, r: 20, t: 16, b: 52 },
+      dragmode: 'lasso',
+    };
+
+    Plotly.newPlot('rc-chart', traces, layout, {
+      responsive: true,
+      displayModeBar: true,
+      modeBarButtonsToRemove: ['toImage', 'sendDataToCloud'],
+    });
+
+    document.getElementById('rc-chart').on('plotly_selected', function(evt) {
+      rcSelected = evt && evt.points ? evt.points.map(p => p.customdata) : [];
+      updateRcSelection();
+    });
+    document.getElementById('rc-chart').on('plotly_deselect', function() {
+      rcSelected = [];
+      updateRcSelection();
+    });
+  }
+
+  function updateRcSelection() {
+    const n   = rcSelected.length;
+    const lbl = document.getElementById('rc-sel-count');
+    const btn = document.getElementById('rc-apply-btn');
+    lbl.textContent = n ? `${n} pitch${n !== 1 ? 'es' : ''} selected` : 'Draw a box or lasso on the chart to select pitches';
+    lbl.style.color = n ? '#f0f0f0' : '#666';
+    const hasAction = document.getElementById('rc-new-type').value || document.getElementById('rc-new-pitcher').value;
+    btn.disabled = n === 0 || !hasAction;
+  }
+
+  function applyReclassify() {
+    const newType    = document.getElementById('rc-new-type').value;
+    const newPitcher = document.getElementById('rc-new-pitcher').value;
+    if (!rcSelected.length || (!newType && !newPitcher)) return;
+    const btn = document.getElementById('rc-apply-btn');
+    btn.textContent = 'Saving…'; btn.disabled = true;
+    fetch('/api/reclassify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pitches: rcSelected.map(id => ({ id })), new_type: newType, new_pitcher: newPitcher }),
+    })
+    .then(r => r.json())
+    .then(result => {
+      btn.textContent = 'Apply';
+      if (result.error) { alert('Error: ' + result.error); btn.disabled = false; return; }
+      const parts = [];
+      if (newType)    parts.push(`type → ${newType}`);
+      if (newPitcher) parts.push(`pitcher → ${newPitcher}`);
+      document.getElementById('rc-sel-count').textContent = `✓ ${result.updated} pitch${result.updated !== 1 ? 'es' : ''} updated (${parts.join(', ')})`;
+      rcSelected = [];
+      loadMovement();
+    })
+    .catch(e => { btn.textContent = 'Apply'; btn.disabled = false; alert('Request failed: ' + e); });
+  }
+
+  // ── Umpire Report Card ───────────────────────────────────────────────────
+  let _umpireInited = false;
+
+  function initUmpireGames() {
+    fetch('/api/umpire/games').then(r => r.json()).then(list => {
+      const sel = document.getElementById('ump-game');
+      sel.innerHTML = '<option value="">— select game —</option>';
+      list.forEach(g => sel.add(new Option(g.label, g.id)));
+    });
+  }
+
+  function loadUmpireReport() {
+    const game = document.getElementById('ump-game').value;
+    document.getElementById('ump-summary').style.display = 'none';
+    document.getElementById('ump-empty').style.display = game ? 'none' : 'block';
+    if (!game) { document.getElementById('ump-empty').textContent = 'Select a game above to view the umpire report.'; return; }
+    document.getElementById('ump-loading').style.display = '';
+    fetch(`/api/umpire?game=${encodeURIComponent(game)}`)
+      .then(r => r.json())
+      .then(data => {
+        document.getElementById('ump-loading').style.display = 'none';
+        if (data.error) { document.getElementById('ump-empty').textContent = data.error; document.getElementById('ump-empty').style.display = ''; return; }
+        const s = data.summary;
+        document.getElementById('ump-accuracy').textContent       = s.accuracy + '%';
+        document.getElementById('ump-total').textContent          = s.total_called;
+        document.getElementById('ump-missed-strikes').textContent = s.missed_strikes;
+        document.getElementById('ump-missed-balls').textContent   = s.missed_balls;
+        const net = s.favoring_mac_bac - s.favoring_opponent;
+        const netEl = document.getElementById('ump-net');
+        netEl.textContent = (net > 0 ? '+' : '') + net;
+        netEl.style.color = net > 0 ? '#4CAF50' : net < 0 ? '#BE1E2D' : '#f0f0f0';
+        const riEl = document.getElementById('ump-run-impact');
+        const ri = s.net_runs || 0;
+        riEl.textContent = (ri > 0 ? '+' : '') + ri.toFixed(2);
+        riEl.style.color = ri > 0 ? '#4CAF50' : ri < 0 ? '#BE1E2D' : '#f0f0f0';
+        document.getElementById('ump-fav-mac').textContent = s.favoring_mac_bac;
+        document.getElementById('ump-fav-opp').textContent = s.favoring_opponent;
+        _drawUmpireZone(data.missed_calls, data.zone);
+        _fillUmpireTable(data.missed_calls);
+        document.getElementById('ump-summary').style.display = '';
+      })
+      .catch(e => {
+        document.getElementById('ump-loading').style.display = 'none';
+        document.getElementById('ump-empty').textContent = 'Error: ' + e.message;
+        document.getElementById('ump-empty').style.display = '';
+      });
+  }
+
+  function _triPts(cx, cy, r) {
+    const x1 = cx, y1 = cy - r;
+    const x2 = cx + r * 0.866, y2 = cy + r * 0.5;
+    const x3 = cx - r * 0.866, y3 = cy + r * 0.5;
+    return `${x1.toFixed(1)},${y1.toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)} ${x3.toFixed(1)},${y3.toFixed(1)}`;
+  }
+
+  function _drawUmpireZone(missed, zone) {
+    const W = 300, H = 370, PX = 28, PY = 18;
+    const xMin = -2.0, xMax = 2.0, yMin = 0.2, yMax = 5.5;
+    const toX = plx => PX + (plx - xMin) / (xMax - xMin) * (W - 2 * PX);
+    const toY = plz => H - PY - (plz - yMin) / (yMax - yMin) * (H - 2 * PY);
+
+    const zx1 = toX(-zone.x), zx2 = toX(zone.x);
+    const zy1 = toY(zone.y_top), zy2 = toY(zone.y_bot);
+    const zw = zx2 - zx1, zh = zy2 - zy1;
+
+    let h = '';
+    // Zone inner grid (3x3)
+    const zxStep = zw / 3, zyStep = zh / 3;
+    for (let i = 1; i <= 2; i++) {
+      h += `<line x1="${(zx1 + zxStep * i).toFixed(1)}" y1="${zy1.toFixed(1)}" x2="${(zx1 + zxStep * i).toFixed(1)}" y2="${zy2.toFixed(1)}" stroke="#222" stroke-width="0.8"/>`;
+      h += `<line x1="${zx1.toFixed(1)}" y1="${(zy1 + zyStep * i).toFixed(1)}" x2="${zx2.toFixed(1)}" y2="${(zy1 + zyStep * i).toFixed(1)}" stroke="#222" stroke-width="0.8"/>`;
+    }
+    // Zone border
+    h += `<rect x="${zx1.toFixed(1)}" y="${zy1.toFixed(1)}" width="${zw.toFixed(1)}" height="${zh.toFixed(1)}" fill="none" stroke="#3a3a3a" stroke-width="1.5"/>`;
+    // Home plate shape (catcher view)
+    const plateMid = toX(0), plateY = toY(0.25);
+    const hw = (toX(0.7083) - toX(-0.7083)) / 2;
+    h += `<polygon points="${(plateMid - hw).toFixed(1)},${(plateY - 4).toFixed(1)} ${(plateMid + hw).toFixed(1)},${(plateY - 4).toFixed(1)} ${(plateMid + hw).toFixed(1)},${(plateY + 1).toFixed(1)} ${plateMid.toFixed(1)},${(plateY + 5).toFixed(1)} ${(plateMid - hw).toFixed(1)},${(plateY + 1).toFixed(1)}" fill="#2a2a2a" stroke="#444" stroke-width="1"/>`;
+    // Zone label
+    h += `<text x="${((zx1 + zx2) / 2).toFixed(0)}" y="${(zy1 - 5).toFixed(0)}" fill="#333" font-size="8" text-anchor="middle" font-family="Inter,sans-serif">STRIKE ZONE</text>`;
+    // Missed calls
+    const R = 6.5;
+    missed.forEach(m => {
+      const cx = toX(m.plx), cy = toY(m.plz);
+      if (cx < 0 || cx > W || cy < 0 || cy > H) return;
+      const color    = m.miss_type === 'missed_strike' ? '#4A90D9' : '#E8913A';
+      const isMAC    = m.favors === 'MAC_BAC';
+      const stroke   = m.key ? '#fff' : 'none';
+      const tip      = `${m.pitcher} → ${m.batter} | ${m.count} | ${m.pitch_type}${m.key ? ' ★' : ''}`;
+      if (isMAC) {
+        h += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${R}" fill="${color}" opacity="0.82" stroke="${stroke}" stroke-width="1.5"><title>${tip}</title></circle>`;
+      } else {
+        h += `<polygon points="${_triPts(cx, cy, R + 1)}" fill="${color}" opacity="0.82" stroke="${stroke}" stroke-width="1.5"><title>${tip}</title></polygon>`;
+      }
+    });
+    document.getElementById('ump-zone').innerHTML = h;
+  }
+
+  function _fillUmpireTable(missed) {
+    const tbody = document.getElementById('ump-tbody');
+    if (!missed.length) { tbody.innerHTML = '<tr><td colspan="9" style="padding:1rem 0.6rem; color:#555; text-align:center;">No missed calls in this game.</td></tr>'; return; }
+    tbody.innerHTML = missed.map(m => {
+      const bg       = m.favors === 'MAC_BAC' ? 'rgba(74,175,80,0.06)' : 'rgba(190,30,45,0.06)';
+      const typeClr  = m.miss_type === 'missed_strike' ? '#4A90D9' : '#E8913A';
+      const typeLabel= m.miss_type === 'missed_strike' ? 'Missed Strike' : 'Missed Ball';
+      const shouldBe = m.miss_type === 'missed_strike' ? 'Strike' : 'Ball';
+      const favTag   = m.favors === 'MAC_BAC'
+        ? '<span style="color:#4CAF50;font-weight:600;">MAC</span>'
+        : '<span style="color:#BE1E2D;font-weight:600;">Opp</span>';
+      const innLabel = m.inning + (m.side === 'Top' ? '▲' : '▼');
+      const keyFlag  = m.key ? ' <span style="color:#BE1E2D;" title="At-bat changing">★</span>' : '';
+      return `<tr style="border-bottom:1px solid #181818; background:${bg};">
+        <td>${innLabel}</td>
+        <td style="color:#888;">${m.count}</td>
+        <td style="color:#ddd;">${m.pitcher}</td>
+        <td style="color:#ddd;">${m.batter}</td>
+        <td style="color:#999;">${m.pitch_type}</td>
+        <td style="font-family:monospace; font-size:0.76rem; color:#888;">${m.plx > 0 ? '+' : ''}${m.plx.toFixed(2)}, ${m.plz.toFixed(2)}</td>
+        <td><span style="color:${typeClr};">${typeLabel}</span>${keyFlag}</td>
+        <td style="color:#666;">${shouldBe}</td>
+        <td>${favTag}</td>
+        <td style="font-family:monospace; font-size:0.78rem; color:${m.run_value > 0 ? '#4CAF50' : m.run_value < 0 ? '#BE1E2D' : '#888'};">${m.run_value > 0 ? '+' : ''}${m.run_value.toFixed(3)}</td>
+      </tr>`;
+    }).join('');
+  }
+
   poll(false);
 </script>
 </body>
