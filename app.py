@@ -217,8 +217,12 @@ def _pull_from_ftp(skip_ids=None):
 
     _load_msg = "Connecting to FTP…"
     ftp = ftplib.FTP()
-    ftp.connect(FTP_HOST, FTP_PORT, timeout=30)
-    ftp.login(FTP_USER, FTP_PASSWORD)
+    try:
+        ftp.connect(FTP_HOST, FTP_PORT, timeout=30)
+        ftp.login(FTP_USER, FTP_PASSWORD)
+    except ftplib.all_errors as e:
+        print(f"FTP unavailable ({e}); continuing with local csvs only.")
+        return None
     ftp.set_pasv(True)
 
     _load_msg = "Scanning server for new games…"

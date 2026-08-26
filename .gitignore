@@ -1,19 +1,19 @@
 # Credentials — never commit
 config.py
 
-# Game data
-csvs/
+# Game data (root-level only — examples/ sample data stays tracked)
+/csvs/
 .baseball_cache.parquet
 synced_files.json
-numbers.csv
-roster.csv
-season_data.csv
-processed_games.json
-logs/
+/numbers.csv
+/roster.csv
+/season_data.csv
+/processed_games.json
+/logs/
 
 # Generated reports
 *.pdf
-reports/
+/reports/
 
 # Python
 __pycache__/

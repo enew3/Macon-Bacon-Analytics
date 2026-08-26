@@ -1,0 +1,9 @@
+flask
+pandas
+numpy
+matplotlib
+scipy
+reportlab
+
+# Optional, only needed for sync_ftp.py --sftp
+# paramiko
